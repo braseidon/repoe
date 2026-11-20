@@ -6,6 +6,8 @@ Other entry keys (`art`, RePoE's own export) are ignored here.
 
   ui       the destination's crop of its atlas, from Art/UIImages1.txt or
            Art/UIDivinationImages.txt  ->  <OUT_ROOT>/<destination>.png/.webp
+           A value that is no destination is read as a loose texture, the whole
+           <value>.dds  ->  <OUT_ROOT>/<value>.png/.webp
   minimap  cell N of Art/2DArt/Minimap/Player.dds (14 columns of 64 px), N being the
            Id's row in MinimapIcons.dat64  ->  <OUT_ROOT>/Minimap/<Id>.png/.webp
 
@@ -81,10 +83,18 @@ def main() -> None:
     by_atlas = defaultdict(list)
     for dest in ui:
         record = by_dest.get(dest)
-        if record is None:
-            missing.append(f"ui {dest}: not in {' or '.join(IDL_FILES)}")
-        else:
+        if record is not None:
             by_atlas[record.source].append(record)
+            continue
+        # Not an IDL destination: a loose texture, the whole file at <dest>.dds.
+        try:
+            texture = load_dds(fs, dest + ".dds")
+        except Exception:
+            texture = None
+        if texture is None:
+            missing.append(f"ui {dest}: not in {' or '.join(IDL_FILES)} and no loose {dest}.dds")
+        else:
+            save(texture, os.path.join(OUT_ROOT, dest))
 
     for atlas, records in sorted(by_atlas.items()):
         sheet = load_dds(fs, atlas)
