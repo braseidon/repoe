@@ -133,7 +133,6 @@ ITEM_CLASS_BLACKLIST = {
     "Leaguestone",
     "LabyrinthItem",
     "PantheonSoul",
-    "UniqueFragment",
     "IncursionItem",
     "MetamorphosisDNA",
     "HideoutDoodad",
@@ -146,6 +145,18 @@ ITEM_CLASS_BLACKLIST = {
     "HeistObjective",
     "HiddenItem",
     "ArchnemesisMod",
+}
+
+# Single bases exported although their item class is blacklisted. MiscMapItem holds 36 bases,
+# 19 of them sharing a name with a base exported under another item class, so the class stays
+# blacklisted: these are the Chronicle of Atzoatl and the four Invitations sold on the market
+# (the Quest* copies of the Invitations are class QuestItem and already exported).
+ITEM_ID_ALLOWLIST = {
+    "Metadata/Items/Incursion/ItemisedTemple",
+    "Metadata/Items/MapFragments/Primordial/CurrencyTangleKey",
+    "Metadata/Items/MapFragments/Primordial/CurrencyTangleBossKey",
+    "Metadata/Items/MapFragments/Primordial/CurrencyCleansingFireKey",
+    "Metadata/Items/MapFragments/Primordial/CurrencyCleansingFireBossKey",
 }
 
 # Item classes where entries without type-specific data are dead/template entries.
@@ -191,7 +202,7 @@ class base_items(Parser_Module):
         itfiles = {}
         skipped_item_classes = set()
         for item in relational_reader["BaseItemTypes.dat64"]:
-            if item["ItemClassesKey"]["Id"] in ITEM_CLASS_BLACKLIST:
+            if item["ItemClassesKey"]["Id"] in ITEM_CLASS_BLACKLIST and item["Id"] not in ITEM_ID_ALLOWLIST:
                 skipped_item_classes.add(item["ItemClassesKey"]["Id"])
                 continue
 
