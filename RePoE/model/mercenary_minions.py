@@ -53,6 +53,8 @@ class MercenaryMinionsSchemaValue(BaseModel):
     monster_type: MonsterType
     mods: list[str]
     mods2: list[str]
+    special_mods: list[str]
+    tags: list[str]
     granted_effects: list[str]
 
 

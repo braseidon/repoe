@@ -215,6 +215,8 @@ def minion_entry(variety: Any) -> Dict[str, Any]:
         "monster_type": monster_type_entry(monster_type),
         "mods": ids(variety["ModsKeys"]),
         "mods2": ids(variety["ModsKeys2"]),
+        "special_mods": ids(variety["Special_ModsKeys"]),
+        "tags": ids(variety["TagsKeys"]),
         "granted_effects": ids(variety["GrantedEffectsKeys"]),
     }
 

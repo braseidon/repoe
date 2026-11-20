@@ -36,6 +36,18 @@
             "type": "string"
           }
         },
+        "special_mods": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "granted_effects": {
           "type": "array",
           "items": {
@@ -51,6 +63,8 @@
         "monster_type",
         "mods",
         "mods2",
+        "special_mods",
+        "tags",
         "granted_effects"
       ],
       "title": "MercenaryMinionsSchemaValue"
