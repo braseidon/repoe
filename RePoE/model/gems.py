@@ -234,6 +234,13 @@ class PerLevel(BaseModel):
     stored_uses: Optional[int] = None
 
 
+class CritChancePerLevel(PerLevel):
+    """A level row whose critical strike chance changes by level (some monster skills). A
+    class of its own, after PerLevel in the Union, so other rows keep no crit_chance key."""
+
+    crit_chance: int
+
+
 class GemsSchemaValue(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -244,7 +251,7 @@ class GemsSchemaValue(BaseModel):
     color: Color
     display_name: Optional[str] = None
     is_support: bool
-    per_level: Dict[str, PerLevel]
+    per_level: Dict[str, Union[PerLevel, CritChancePerLevel]]
     quest_reward: Optional[QuestReward] = None
     stat_translation_file: StatTranslationFile
     static: Static
@@ -259,5 +266,24 @@ class GemsSchemaValue(BaseModel):
     projectile_speed: Optional[int] = None
 
 
-class Model(RootModel[Optional[Dict[str, GemsSchemaValue]]]):
-    root: Optional[Dict[str, GemsSchemaValue]] = None
+class MinionMonster(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    stat_id: str
+    stat_value: int
+    monster_variety: str
+    name: str
+    life_multiplier: int
+    is_player_minion: bool
+
+
+class SummoningGemsSchemaValue(GemsSchemaValue):
+    """A skill that summons a monster. A class of its own, after GemsSchemaValue in the
+    Union, so other skills keep no minion_monsters key (not even a null one)."""
+
+    minion_monsters: List[MinionMonster]
+
+
+class Model(RootModel[Optional[Dict[str, Union[GemsSchemaValue, SummoningGemsSchemaValue]]]]):
+    root: Optional[Dict[str, Union[GemsSchemaValue, SummoningGemsSchemaValue]]] = None

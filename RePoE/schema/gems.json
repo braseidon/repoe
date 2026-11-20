@@ -62,6 +62,12 @@
                 },
                 "support_gem": {
                     "$ref": "#/definitions/SupportGem"
+                },
+                "minion_monsters": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/MinionMonster"
+                    }
                 }
             },
             "required": [
@@ -72,6 +78,39 @@
                 "static"
             ],
             "title": "GemsSchemaValue"
+        },
+        "MinionMonster": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "stat_id": {
+                    "type": "string"
+                },
+                "stat_value": {
+                    "type": "integer"
+                },
+                "monster_variety": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "life_multiplier": {
+                    "type": "integer"
+                },
+                "is_player_minion": {
+                    "type": "boolean"
+                }
+            },
+            "required": [
+                "stat_id",
+                "stat_value",
+                "monster_variety",
+                "name",
+                "life_multiplier",
+                "is_player_minion"
+            ],
+            "title": "MinionMonster"
         },
         "ActiveSkill": {
             "type": "object",
@@ -166,6 +205,9 @@
             "properties": {
                 "costs": {
                     "$ref": "#/definitions/Costs"
+                },
+                "crit_chance": {
+                    "type": "integer"
                 },
                 "experience": {
                     "type": "integer"

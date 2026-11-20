@@ -8,7 +8,13 @@ from PyPoE.poe.file.translations import TranslationFileCache, TranslationString
 from PyPoE.poe.sim.poe1formula import GemTypes, gem_stat_requirement
 from RePoE.parser import Parser_Module
 from RePoE.parser.constants import COOLDOWN_BYPASS_TYPES
-from RePoE.parser.summoned_monsters import link_tables, summoned_varieties
+from RePoE.parser.summoned_monsters import (
+    granted_effect_stat_sets,
+    link_tables,
+    minion_monsters,
+    minion_varieties,
+    print_skipped,
+)
 from RePoE.parser.util import (
     call_with_default_args,
     export_icon,
@@ -31,6 +37,50 @@ GEM_COLORS = {
 def is_trans(gem_effect: DatRecord) -> bool:
     # New colors can be inserted between existing - if this throws keyerror check gemeffects.dat
     return GEM_COLORS[gem_effect["ItemColor"]] == "trans"
+
+
+def player_granted_effects(relational_reader: RelationalReader) -> List[DatRecord]:
+    """The granted effects gems.write converts before any monster skill, in its order and
+    by its rules: gem effects and their secondary effects, mod effects, passive effects
+    and PlayerMelee. Each effect once."""
+    found: Dict[str, DatRecord] = {}
+
+    def add(granted_effect: Optional[DatRecord]) -> None:
+        if granted_effect is not None:
+            found.setdefault(granted_effect["Id"], granted_effect)
+
+    for gem in relational_reader["SkillGems.dat64"]:
+        for gem_effect in gem["GemEffects"]:
+            if (gem_effect["Name"] and ("[DNT]" in gem_effect["Name"])) or (
+                is_trans(gem_effect) and gem["IsVaalVariant"]
+            ):
+                continue
+            add(gem_effect["GrantedEffect"])
+            add(gem_effect["GrantedEffect2"])
+    for mod in relational_reader["Mods.dat64"]:
+        for granted_effect_per_level in mod["GrantedEffectsPerLevelKeys"] or []:
+            add(granted_effect_per_level["GrantedEffect"])
+    for passive in relational_reader["PassiveSkills.dat64"]:
+        if passive["GrantedEffectsPerLevel"] is not None:
+            add(passive["GrantedEffectsPerLevel"]["GrantedEffect"])
+    for granted_effect in relational_reader["GrantedEffects.dat64"]:
+        if granted_effect["Id"] == "PlayerMelee":
+            add(granted_effect)
+    return list(found.values())
+
+
+def minion_source_effects(
+    relational_reader: RelationalReader, player_effects: Optional[List[DatRecord]] = None
+) -> List[DatRecord]:
+    """The effects whose link stats bring a monster into minions.json: the player effects
+    of player_granted_effects and every mercenary skill."""
+    effects = {ge["Id"]: ge for ge in player_effects or player_granted_effects(relational_reader)}
+    for mercenary_skill in relational_reader["MercenarySkills.dat64"]:
+        granted_effect = mercenary_skill["GrantedEffect"]
+        if granted_effect is None:
+            raise ValueError(f"MercenarySkills row {mercenary_skill['Name']!r} has no GrantedEffect")
+        effects.setdefault(granted_effect["Id"], granted_effect)
+    return list(effects.values())
 
 
 def _handle_dict(representative: Dict[str, Any], per_level: List[Dict[str, Any]]):
@@ -804,19 +854,42 @@ class gems(Parser_Module):
                 continue
             gems[ge_id] = converter.convert(None, granted_effect)
 
-        # Skills of the monsters mercenary skills summon. They are monster skills with one
-        # level whose numbers follow the monster's level, so their float stats also carry
-        # the interpolation inputs. An effect already written above keeps its row.
+        # The monsters a skill above summons, through its link stats (see summoned_monsters).
         links = link_tables(relational_reader)
+        player_effects = player_granted_effects(relational_reader)
+        for granted_effect in player_effects:
+            per_level_rows = [
+                level_row
+                for stat_set in granted_effect_stat_sets(granted_effect)
+                for level_row in converter.gesspls.get(stat_set["Id"], [])
+            ]
+            # Links that name no monster are reported once, by the walk below.
+            summoned = minion_monsters(granted_effect, links, per_level_rows, skipped=[])
+            if summoned:
+                gems[granted_effect["Id"]]["minion_monsters"] = summoned
+
+        # Skills of the monsters minions.json holds. They are monster skills with one level
+        # whose numbers follow the monster's level, so their float stats also carry the
+        # interpolation inputs. An effect already written above keeps its row.
+        varieties, skipped = minion_varieties(
+            relational_reader["MonsterVarieties.dat64"], minion_source_effects(relational_reader, player_effects), links
+        )
+        print_skipped("gems", skipped)
+        failed: List[str] = []
         converter.export_interpolation = True
         try:
-            for mercenary_skill in relational_reader["MercenarySkills.dat64"]:
-                for _, _, variety in summoned_varieties(mercenary_skill["GrantedEffect"], links):
-                    for granted_effect in variety["GrantedEffectsKeys"]:
-                        ge_id = granted_effect["Id"]
-                        if ge_id in gems:
-                            continue
+            for variety in varieties.values():
+                for granted_effect in variety["GrantedEffectsKeys"]:
+                    ge_id = granted_effect["Id"]
+                    if ge_id in gems or ge_id in failed:
+                        continue
+                    try:
                         gems[ge_id] = converter.convert(None, granted_effect)
+                    except Exception as error:
+                        if self.fail_fast:
+                            raise
+                        failed.append(ge_id)
+                        print(f"gems: monster skill {ge_id} did not convert: {type(error).__name__}: {error}")
         finally:
             converter.export_interpolation = False
 

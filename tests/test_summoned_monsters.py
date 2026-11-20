@@ -1,8 +1,8 @@
+import json
 import unittest
 
-from RePoE.model import mercenary_minions
-from RePoE.parser.modules.mercenaries import minion_entry
-from RePoE.parser.summoned_monsters import summoned_varieties
+from RePoE.model import gems, mercenary_minions, minions
+from RePoE.parser.summoned_monsters import minion_entry, minion_monsters, minion_varieties, summoned_varieties
 
 RESISTANCES = {
     "Id": "MapBoss",
@@ -41,8 +41,16 @@ VARIETY = {
     "MonsterTypesKey": MONSTER_TYPE,
     "ModsKeys": [{"Id": "MonsterMapBoss"}],
     "ModsKeys2": [],
+    "Special_ModsKeys": [],
+    "TagsKeys": [{"Id": "skeleton"}],
     "GrantedEffectsKeys": [{"Id": "Melee"}, {"Id": "CurseNova"}],
 }
+PLAYER_MINION = {
+    **VARIETY,
+    "Id": "Metadata/Monsters/BoneGolem/BoneGolem",
+    "MonsterTypesKey": {**MONSTER_TYPE, "IsPlayerMinion": True},
+}
+UNTYPED = {**VARIETY, "Id": "Metadata/Monsters/NoType", "MonsterTypesKey": None}
 
 
 def granted_effect(stats, values):
@@ -65,6 +73,75 @@ class SummonedVarietiesTest(unittest.TestCase):
     def test_a_value_with_no_row_raises(self):
         with self.assertRaises(ValueError):
             summoned_varieties(granted_effect(["alternate_minion"], [999]), self.links)
+
+    def test_a_row_with_no_monster_raises_without_a_skipped_list(self):
+        links = {**self.links, "SummonedSpecificMonsters.dat64": {7: {"MonsterVarietiesKey": None}}}
+        with self.assertRaises(ValueError):
+            summoned_varieties(granted_effect(["alternate_minion"], [7]), links)
+
+    def test_a_row_with_no_monster_goes_to_the_skipped_list(self):
+        links = {**self.links, "SummonedSpecificMonsters.dat64": {7: {"MonsterVarietiesKey": None}}}
+        skipped = []
+        found = summoned_varieties(granted_effect(["alternate_minion"], [7]), links, skipped)
+        self.assertEqual([], found)
+        self.assertEqual([("SSMPaganBishopMercenary", "alternate_minion", 7)], skipped)
+
+
+class MinionVarietiesTest(unittest.TestCase):
+    links = {
+        "DisplayMinionMonsterType.dat64": {},
+        "SummonedSpecificMonsters.dat64": {671: {"MonsterVarietiesKey": VARIETY}, 7: {"MonsterVarietiesKey": None}},
+    }
+
+    def test_player_minions_and_link_reached_varieties(self):
+        found, skipped = minion_varieties(
+            [VARIETY, PLAYER_MINION, UNTYPED],
+            [granted_effect(["alternate_minion"], [671]), granted_effect(["alternate_minion"], [7])],
+            self.links,
+        )
+        # VARIETY is not a player minion: a link brings it in. UNTYPED has neither.
+        self.assertEqual([PLAYER_MINION["Id"], VARIETY["Id"]], list(found))
+        self.assertEqual([("SSMPaganBishopMercenary", "alternate_minion", 7)], skipped)
+
+    def test_a_player_minion_needs_no_link(self):
+        found, _ = minion_varieties([VARIETY, PLAYER_MINION], [], self.links)
+        self.assertEqual([PLAYER_MINION["Id"]], list(found))
+        minions.Model({key: minion_entry(variety) for key, variety in found.items()})
+
+
+class GemsModelTest(unittest.TestCase):
+    links = {"DisplayMinionMonsterType.dat64": {7: {"MonsterVarietiesKey": PLAYER_MINION}}}
+
+    def gem(self, **extra):
+        return {
+            "color": "r",
+            "is_support": False,
+            "per_level": {},
+            "stat_translation_file": "skill_stat_descriptions.txt",
+            "static": {"quality_stats": []},
+            **extra,
+        }
+
+    def test_minion_monsters_is_written_only_where_set(self):
+        effect = granted_effect(["display_minion_monster_type"], [7])
+        summoned = minion_monsters(effect, {**self.links, "SummonedSpecificMonsters.dat64": {}}, [])
+        dumped = json.loads(
+            gems.Model({"Summon": self.gem(minion_monsters=summoned), "Plain": self.gem()}).model_dump_json()
+        )
+        self.assertEqual(
+            [
+                {
+                    "stat_id": "display_minion_monster_type",
+                    "stat_value": 7,
+                    "monster_variety": "Metadata/Monsters/BoneGolem/BoneGolem",
+                    "name": "Pagan Bishop of Agony",
+                    "life_multiplier": 400,
+                    "is_player_minion": True,
+                }
+            ],
+            dumped["Summon"]["minion_monsters"],
+        )
+        self.assertNotIn("minion_monsters", dumped["Plain"])
 
 
 class MinionEntryTest(unittest.TestCase):
