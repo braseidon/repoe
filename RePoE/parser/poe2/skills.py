@@ -71,7 +71,9 @@ def _handle_dict(representative: Dict[str, Any], per_level: List[Dict[str, Any]]
     # They must never be promoted to static or deleted, and their presence has to keep the
     # dict alive so the caller doesn't delete the containing key from every level.
     for pl in per_level:
-        if any(k not in representative for k in pl):
+        # A level can carry None here when the representative is an empty dict: the loop
+        # above never runs, so its `not pl` guard never sees it.
+        if pl and any(k not in representative for k in pl):
             cleared = False
             break
 
