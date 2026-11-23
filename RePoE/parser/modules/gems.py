@@ -770,6 +770,7 @@ class gems(Parser_Module):
         )
         xp: Dict[int, Dict[int, int]] = {}
         rewards: Dict[int, Dict[str, Any]] = {}
+        gem_row_levels: Dict[str, int] = {}
 
         for level in relational_reader["ItemExperiencePerLevel.dat64"]:
             rowid = level["ItemExperienceType"].rowid
@@ -795,8 +796,16 @@ class gems(Parser_Module):
 
                 granted_effect = gem_effect["GrantedEffect"]
                 ge_id = granted_effect["Id"]
+                row_levels = len(xp.get(gem["ItemExperienceType"].rowid) or {})
                 if ge_id in gems:
                     print("Duplicate GrantedEffectsKey.Id '%s'" % ge_id)
+                    # Two SkillGems rows can list the same granted effect, one of them a
+                    # single-level leftover (Lightning Tendrils: SkillGemLightningTendrils
+                    # levels to 20, SkillGemLightningTendrilsChannelled has one level).
+                    # Keep the row with more levels instead of whichever comes last.
+                    if row_levels < gem_row_levels[ge_id]:
+                        continue
+                gem_row_levels[ge_id] = row_levels
                 multipliers = {
                     "str": gem["StrengthRequirementPercent"],
                     "dex": gem["DexterityRequirementPercent"],
