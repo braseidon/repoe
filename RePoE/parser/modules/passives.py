@@ -36,6 +36,11 @@ class passives(Parser_Module):
         if "PassiveSkillGraphId" not in all_passives.index:
             all_passives.build_index("PassiveSkillGraphId")
         self.index = all_passives.index["PassiveSkillGraphId"]
+        # A multiple-choice node's options are PassiveSkillVariants rows whose Type equals
+        # the node's VariantType; the option passives sit on no tree graph.
+        self.variants = {}
+        for row in self.relational_reader["PassiveSkillVariants.dat64"]:
+            self.variants.setdefault(row["Type"]["Id"], []).append(row["Variant"])
         for tree in self.relational_reader["PassiveSkillTrees.dat64"]:
             tf = TRANSLATION_FILES.get(tree["Name"]["Id"], None)
             psg = self.psg(tree["PassiveSkillGraph"])
@@ -111,12 +116,20 @@ class passives(Parser_Module):
         granted = passive["GrantedEffectsPerLevel"]
         if granted:
             result["granted_effect"] = {"id": granted["GrantedEffect"]["Id"], "level": granted["Level"]}
-        stats = dict(zip([stat["Id"] for stat in passive["Stats"]], [passive[f"Stat{i}Value"] for i in range(1, 5)]))
+        stats = dict(zip([stat["Id"] for stat in passive["Stats"]], [passive[f"Stat{i}Value"] for i in range(1, 6)]))
         result["stats"] = stats
         if translation_file:
             result["stat_text"] = self.get_cache(TranslationFileCache)[translation_file].get_translation(
                 stats.keys(), stats, lang=self.language
             )
+        if passive["VariantType"]:
+            variants = {}
+            for option in self.variants.get(passive["VariantType"]["Id"], []):
+                option_hash = option["PassiveSkillGraphId"]
+                if option_hash in variants:
+                    raise ValueError(f"{passive['Id']}: two variant options with hash {option_hash}")
+                variants[option_hash] = self.passive(option, translation_file)
+            result["variants"] = variants
         return result
 
     def group(self, g):
