@@ -65,6 +65,38 @@ PREFIX_BUNDLES: dict[str, str] = {
 }
 
 BUNDLES: dict[str, list[str]] = {
+    # Allocated (Active) node frames, connection lines and orbit curves behind the
+    # atlas passive tree: the AtlasScreen set, plus the passive-tree set it shares
+    # art with at 1x and 4K, in white and Blue variants.
+    "atlas-allocated-frames": [
+        "Art/2DArt/UIImages/InGame/AtlasScreen/PassiveSkillScreenPassiveFrameActive",
+        "Art/2DArt/UIImages/InGame/AtlasScreen/AtlasPassiveSkillScreenNotableFrameActive",
+        "Art/2DArt/UIImages/InGame/AtlasScreen/AtlasPassiveSkillScreenKeystoneFrameActive",
+        "Art/2DArt/UIImages/InGame/AtlasScreen/AtlasWormholeFrameActive",
+        "Art/2DArt/UIImages/InGame/AtlasScreen/NodeFrameHighlight",
+        "Art/2DArt/UIImages/InGame/AtlasScreen/NotableFrameHighlight",
+        "Art/2DArt/UIImages/InGame/PassiveSkillScreenPassiveFrameActive",
+        "Art/2DArt/UIImages/InGame/PassiveSkillScreenPassiveFrameActiveBlue",
+        "Art/2DArt/UIImages/InGame/PassiveSkillScreenNotableFrameActive",
+        "Art/2DArt/UIImages/InGame/PassiveSkillScreenNotableFrameActiveBlue",
+        "Art/2DArt/UIImages/InGame/PassiveSkillScreenKeystoneFrameActive",
+        "Art/2DArt/UIImages/InGame/PassiveSkillScreenKeystoneFrameActiveBlue",
+        "Art/2DArt/UIImages/InGame/PassiveSkillScreenLineActive",
+        "Art/2DArt/UIImages/InGame/PassiveSkillScreenLineActiveBlue",
+        "Art/2DArt/UIImages/InGame/PassiveSkillScreenCurvesActive",
+        "Art/2DArt/UIImages/InGame/PassiveSkillScreenCurvesActiveBlue",
+        "Art/2DArt/UIImages/InGame/4K/PassiveSkillScreenPassiveFrameActive",
+        "Art/2DArt/UIImages/InGame/4K/PassiveSkillScreenPassiveFrameActiveBlue",
+        "Art/2DArt/UIImages/InGame/4K/PassiveSkillScreenNotableFrameActive",
+        "Art/2DArt/UIImages/InGame/4K/PassiveSkillScreenNotableFrameActiveBlue",
+        "Art/2DArt/UIImages/InGame/4K/PassiveSkillScreenKeystoneFrameActive",
+        "Art/2DArt/UIImages/InGame/4K/PassiveSkillScreenKeystoneFrameActiveBlue",
+        "Art/2DArt/UIImages/InGame/4K/PassiveSkillScreenLineActive",
+        "Art/2DArt/UIImages/InGame/4K/PassiveSkillScreenLineActiveBlue",
+        "Art/2DArt/UIImages/InGame/4K/PassiveSkillScreenCurvesActive",
+        "Art/2DArt/UIImages/InGame/4K/PassiveSkillScreenCurvesActiveBlue",
+        "Art/2DArt/UIImages/InGame/AtlasRegions/AtlasTrees/AtlasAscendancyCurvesActive",
+    ],
     "ascendancy-icons": [_icon_dest("", a, s) for a, s in _CLASS_ICONS],
     "ascendancy-icons-4k": [_icon_dest("4K/", a, s) for a, s in _CLASS_ICONS],
     "corpse-eaters": [
@@ -245,7 +277,7 @@ BUNDLES: dict[str, list[str]] = {
 }
 
 # Bundles saved as lossless WebP (the rest use quality 95).
-LOSSLESS_BUNDLES = {"support-sockets", "item-sockets"}
+LOSSLESS_BUNDLES = {"support-sockets", "item-sockets", "atlas-allocated-frames"}
 
 
 def extract_record(fs: FileSystem, record, out_path: str, lossless: bool = False) -> None:
