@@ -148,6 +148,15 @@ class COOLDOWN_BYPASS_TYPES(IntEnumOverride):
     NONE = 5
 
 
+# PoE1 has no fourth bypass type: 4 is "none" on every PoE1 GrantedEffectsPerLevel row that has no
+# bypass (3.30: values 1, 2, 3 and 4 only, 80,751 of the rows at 4).
+class POE1_COOLDOWN_BYPASS_TYPES(IntEnumOverride):
+    EXPEND_ENDURANCE_CHARGE = 1
+    EXPEND_FRENZY_CHARGE = 2
+    EXPEND_POWER_CHARGE = 3
+    NONE = 4
+
+
 class BASE_ITEM_TYPE_VISIBILITY(IntEnumOverride):
     HIDDEN = 0
     VISIBLE = 1

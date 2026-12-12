@@ -7,7 +7,7 @@ from PyPoE.poe.file.stat_filters import StatFilterFile
 from PyPoE.poe.file.translations import TranslationFileCache, TranslationString
 from PyPoE.poe.sim.poe1formula import GemTypes, gem_stat_requirement
 from RePoE.parser import Parser_Module
-from RePoE.parser.constants import COOLDOWN_BYPASS_TYPES
+from RePoE.parser.constants import POE1_COOLDOWN_BYPASS_TYPES
 from RePoE.parser.summoned_monsters import (
     granted_effect_stat_sets,
     link_tables,
@@ -424,8 +424,8 @@ class GemConverter:
         }
         if gepl["Cooldown"] > 0:
             r["cooldown"] = gepl["Cooldown"]
-            cooldown_bypass_type = COOLDOWN_BYPASS_TYPES(gepl["CooldownBypassType"])
-            if cooldown_bypass_type is not COOLDOWN_BYPASS_TYPES.NONE:
+            cooldown_bypass_type = POE1_COOLDOWN_BYPASS_TYPES(gepl["CooldownBypassType"])
+            if cooldown_bypass_type is not POE1_COOLDOWN_BYPASS_TYPES.NONE:
                 r["cooldown_bypass_type"] = cooldown_bypass_type.name.lower()
         if gepl["StoredUses"] > 0:
             r["stored_uses"] = gepl["StoredUses"]
