@@ -14,6 +14,7 @@ class default_monster_stats(Parser_Module):
                 "experience": row["Experience"],
                 "ally_life": row["AllyLife"],
                 "armour": row["Armour"],
+                "ally_damage": row["MinionDamage"],
             }
         write_json(root, self.data_path, "default_monster_stats")
 
