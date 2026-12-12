@@ -450,7 +450,12 @@ class GemConverter:
             if gepl["AttackSpeedMultiplier"] != 0:
                 r["attack_speed_multiplier"] = gepl["AttackSpeedMultiplier"]
             if gepl["VaalSouls"] > 0:
-                r["vaal"] = {"souls": gepl["VaalSouls"], "stored_uses": gepl["VaalStoredUses"]}
+                r["vaal"] = {
+                    "souls": gepl["VaalSouls"],
+                    "stored_uses": gepl["VaalStoredUses"],
+                    # milliseconds
+                    "soul_gain_prevention_duration": gepl["SoulGainPreventionDuration"],
+                }
 
         r["reservations"] = self._convert_reservations(gepl)
 

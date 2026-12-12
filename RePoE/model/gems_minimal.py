@@ -47,6 +47,7 @@ class Vaal(BaseModel):
     )
     souls: int
     stored_uses: int
+    soul_gain_prevention_duration: Optional[int] = None
 
 
 class MinionTypeElement(RootModel[str]):

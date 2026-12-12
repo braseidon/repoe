@@ -357,6 +357,9 @@
                 },
                 "stored_uses": {
                     "type": "integer"
+                },
+                "soul_gain_prevention_duration": {
+                    "type": "integer"
                 }
             },
             "required": [
