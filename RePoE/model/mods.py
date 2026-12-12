@@ -75,7 +75,7 @@ class ModsSchemaValue(BaseModel):
     grants_effects: List[GrantsEffect]
     groups: List[str]
     implicit_tags: List[ImplicitTag]
-    is_essence_only: bool
+    is_essence_only: Optional[bool] = None
     name: str
     required_level: int
     spawn_weights: List[NWeight]
