@@ -36,6 +36,8 @@ TRADE_STAT_SUFFIXES = {
     " (Staves)": lambda ids: ids == ["staff_block_%"],
 }
 
+CUSTOM_QUANTIFIER_PREFIX = "custom_"
+
 
 class stat_translations(Parser_Module):
     def _convert_tags(self, n_ids: int, tags: List[int], tags_types: List[str]) -> List[str]:
@@ -105,11 +107,12 @@ class stat_translations(Parser_Module):
             def placeholder(*_):
                 return "#"
 
-            trade_format, _, _, extra_strings, _ = s.format_string(
+            formatted = s.format_string(
                 [1 for _ in s.translation.ids],
                 [False for _ in s.translation.ids],
                 use_placeholder=placeholder,
             )
+            trade_format, extra_strings = formatted.string, formatted.extra_strings
             trade_format = self._disambiguate(trade_format, s.translation.ids)
             for i in range(2):
                 if i:
@@ -134,7 +137,7 @@ class stat_translations(Parser_Module):
                 string=s.as_format_string,
                 format=tags,
                 index_handlers=self._convert_handlers(n_ids, s.quantifier.index_handlers),
-                reminder_text=next(iter(extra_strings.values())) if extra_strings else None,
+                reminder_text=next(iter(self._game_extra_strings(extra_strings).values()), None),
             )
             if "markup" in s.quantifier.string_handlers:
                 value.is_markup = True
@@ -143,6 +146,23 @@ class stat_translations(Parser_Module):
         except Exception as e:
             print("Error processing stat", s, e)
             return None
+
+    @staticmethod
+    def _game_extra_strings(extra_strings: dict) -> dict:
+        # custom_* quantifiers exist only in PyPoE's custom descriptions file (custom_hidden yields
+        # True, custom_veiled "prefix"/"suffix"); they are markers, never a line's reminder text.
+        return {k: v for k, v in extra_strings.items() if not k.startswith(CUSTOM_QUANTIFIER_PREFIX)}
+
+    @staticmethod
+    def _client_string_lookup() -> List[Tuple[str, str]]:
+        # Stats the game words through a ClientStrings row; PyPoE's custom descriptions file names
+        # them with the custom_client_string quantifier.
+        lookup = []
+        for tr in get_custom_translation_file().translations:
+            for s in tr.get_language("English").strings:
+                if "custom_client_string" in s.quantifier.string_handlers:
+                    lookup.append((tr.ids[0], s.quantifier.string_handlers["custom_client_string"][0]))
+        return lookup
 
     def _disambiguate(self, trade_format: str, ids: list[str]) -> str:
         for suffix, is_variant in TRADE_STAT_SUFFIXES.items():
@@ -272,6 +292,8 @@ class stat_translations(Parser_Module):
 
         quantifiers = {}
         for handler_name, handler in TranslationQuantifierHandler.handlers.items():
+            if handler_name.startswith(CUSTOM_QUANTIFIER_PREFIX):
+                continue
             if isinstance(handler, TQNumberFormat):
                 quantifiers[handler_name] = stat_value_handlers.IntHandler(
                     **{
@@ -360,7 +382,7 @@ class stat_translations(Parser_Module):
                 print("Error processing file", in_file, e)
                 raise
         clientstrings = self.relational_reader["ClientStrings.dat64"]
-        for stat, stringid in list(tf._CLIENT_STRINGS_LOOKUP.items()) + [
+        for stat, stringid in self._client_string_lookup() + [
             ("", "StatDescripotionTreeExpansionJewelGrantedSmallStat")
         ]:
             clientstring: str = clientstrings.index["Id"][stringid]["Text"]
