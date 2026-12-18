@@ -122,9 +122,15 @@ class GrantedEffectLines:
 
     DISPLAY_STAT_PREFIX = "local_display_"
 
-    # The Harbinger skills print without a level ("Grants Summon Harbinger of Time"). Nothing
-    # in the effect's data marks that, so the mods are found by their display stat.
-    NO_LEVEL_STATS = frozenset({"local_display_summon_harbinger_x_on_equip"})
+    # The Harbinger skills and Embrace Madness print without a level ("Grants Summon Harbinger
+    # of Time"), while other level 1 grants print theirs ("Grants Level 1 Blood Sacrament").
+    # Nothing in the effect's data marks that, so the mods are found by their display stat.
+    NO_LEVEL_STATS = frozenset(
+        {
+            "local_display_summon_harbinger_x_on_equip",
+            "local_display_grants_skill_embrace_madness_level",
+        }
+    )
 
     # Before 3.30 these stats' descriptions had no level either. What the client prints for
     # them now is not known, so their mods get no line rather than a guessed one.
