@@ -18,7 +18,7 @@ def _convert_base_item_specific(base_item_type: Optional[DatRecord], obj: Dict[s
 
 
 def get_4k_path(path: str):
-    if path is None:
+    if not path:
         return None
     parts = path.split("/")
     parts.insert(len(parts) - 1, "4k")
@@ -32,6 +32,11 @@ def get_non_4k_path(path: str):
     if len(parts) >= 2 and parts[-2] == "4k":
         del parts[-2]
     return "/".join(parts)
+
+
+def ui_image_dds_file(ui_image: Optional[str]) -> Optional[str]:
+    """The texture behind a UI_Image value, which names it without its folder and extension."""
+    return f"Art/Textures/Interface/2D/{ui_image.removeprefix('Art/')}.dds" if ui_image else None
 
 
 def convert_gem(skill_gem: DatRecord, gem_effect: DatRecord, support_gem: Optional[DatRecord]) -> Dict[str, Any]:
@@ -62,6 +67,7 @@ def convert_gem(skill_gem: DatRecord, gem_effect: DatRecord, support_gem: Option
 
     obj["tutorial_video"] = skill_gem["TutorialVideo"] or None
     obj["ui_image"] = skill_gem["UI_Image"] or None
+    obj["ui_image_dds_file"] = ui_image_dds_file(obj["ui_image"])
 
     if obj["gem_type"] != "support":
         obj["icon_dds_file"] = get_4k_path(gem_effect["GrantedEffect"]["ActiveSkill"]["Icon_DDSFile"])
@@ -112,8 +118,8 @@ class skill_gems(Parser_Module):
                             skill_gem["recommended_supports"].append(support["BaseItemType"]["Id"])
 
                 skill_gems[skill_gem["base_item"]["id"]] = skill_gem
-                if self.language == "English" and skill_gem.get("ui_image", None) not in (None, ""):
-                    self.export_image(skill_gem["ui_image"])
+                if self.language == "English" and skill_gem["ui_image_dds_file"]:
+                    self.export_image(skill_gem["ui_image_dds_file"])
                 if skill_gem["icon_dds_file"] not in (None, ""):
                     # some skills do not have 4k icons, so fallback to non-4k in those cases
                     if not self.export_image(skill_gem["icon_dds_file"]):
