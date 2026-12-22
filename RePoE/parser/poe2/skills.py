@@ -253,8 +253,8 @@ class GemConverter:
         r = {}
         if gepl["Cooldown"] > 0:
             r["cooldown"] = gepl["Cooldown"]
-            cooldown_bypass_type = COOLDOWN_BYPASS_TYPES(gepl["CooldownBypassType"])
-            if cooldown_bypass_type is not COOLDOWN_BYPASS_TYPES.NONE:
+            if gepl["CooldownBypassType"] in COOLDOWN_BYPASS_TYPES:
+                cooldown_bypass_type = COOLDOWN_BYPASS_TYPES(gepl["CooldownBypassType"])
                 r["cooldown_bypass_type"] = cooldown_bypass_type.name.lower()
         if gepl["StoredUses"] > 0:
             r["stored_uses"] = gepl["StoredUses"]
@@ -267,6 +267,9 @@ class GemConverter:
                 r["costs"][cost_type["Id"]] = cost_amount
             if gepl["AttackSpeedMultiplier"] != 0:
                 r["attack_speed_multiplier"] = gepl["AttackSpeedMultiplier"]
+            # Skills with their own attack time, e.g. Worldcutter (2666 ms)
+            if gepl["AttackTime"] != 0:
+                r["attack_time"] = gepl["AttackTime"]
             if gepl["VaalSouls"] > 0:
                 r["vaal"] = {"souls": gepl["VaalSouls"], "stored_uses": gepl["VaalStoredUses"]}
 

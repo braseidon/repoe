@@ -25,7 +25,6 @@ from RePoE.model.stat_translations import Stat
 from RePoE.parser import Parser_Module
 from RePoE.parser.util import call_with_default_args, get_stat_translation_file_name, write_json, write_model
 
-
 # When two different stats have the same text, the trade site tells them apart by appending a
 # parenthetical that does not exist in game data, e.g. "+# to Armour (Local)". Pair each trade
 # site suffix with a check for the stat ids that should use it.
@@ -107,13 +106,12 @@ class stat_translations(Parser_Module):
             def placeholder(*_):
                 return "#"
 
-            formatted = s.format_string(
+            result = s.format_string(
                 [1 for _ in s.translation.ids],
                 [False for _ in s.translation.ids],
                 use_placeholder=placeholder,
             )
-            trade_format, extra_strings = formatted.string, formatted.extra_strings
-            trade_format = self._disambiguate(trade_format, s.translation.ids)
+            trade_format = self._disambiguate(result.string, s.translation.ids)
             for i in range(2):
                 if i:
                     trade_format = re.sub(r"\[(?:[^|\]]+\|)?([^]]+)]", r"\1", trade_format)
@@ -137,7 +135,7 @@ class stat_translations(Parser_Module):
                 string=s.as_format_string,
                 format=tags,
                 index_handlers=self._convert_handlers(n_ids, s.quantifier.index_handlers),
-                reminder_text=next(iter(self._game_extra_strings(extra_strings).values()), None),
+                reminder_text=next(iter(self._game_extra_strings(result.extra_strings or {}).values()), None),
             )
             if "markup" in s.quantifier.string_handlers:
                 value.is_markup = True
@@ -145,6 +143,9 @@ class stat_translations(Parser_Module):
             return value
         except Exception as e:
             print("Error processing stat", s, e)
+            if self.language == "English":
+                raise
+            # Other languages have worse qa than english, ignoring them to simplify automation
             return None
 
     @staticmethod
