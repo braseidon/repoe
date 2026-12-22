@@ -22,16 +22,19 @@ PASSIVE_COLS = {
     "AtlasnodeGroup": "atlas_group",
     "WeaponPointsGranted": "weapon_set_points",
     "IsFree": "is_free",
+    # unnamed in dat-schema: set on the passives the game hides until UnlockedBy is met
+    "Flag4": "is_hidden",
 }
 
 
+# per tree title: the file that words its passives, then the one for lines only a list-choice option has
 TRANSLATION_FILES = {
-    "AtlasSkillTreeTitle": "atlas_stat_descriptions.txt",
-    "PassiveSkillTreeTitle": "passive_skill_stat_descriptions.txt",
+    "AtlasSkillTreeTitle": ["atlas_stat_descriptions.txt", "atlas_variant_stat_descriptions.txt"],
+    "PassiveTreePanelTitle": ["passive_skill_stat_descriptions.txt", "passive_skill_variant_stat_descriptions.txt"],
 }
 
 
-def passive(row, translation_file, lang):
+def passive(row, translation_files, lang, variants={}):
     result = {k: row[col] for col, k in PASSIVE_COLS.items()}
     if row["PassiveSkillBuffs"]:
         result["buff_definitions"] = [buff["BuffDefinitionsKey"]["Id"] for buff in row["PassiveSkillBuffsKeys"]]
@@ -39,16 +42,24 @@ def passive(row, translation_file, lang):
         result["ascendancy"] = row["Ascendancy"]["Id"]
     if row["Icon_DDSFile"]:
         result["icon"] = row["Icon_DDSFile"]
-    if row["AtlasSubTree"]:
-        result["atlas_subtree"] = row["AtlasSubTree"]["Id"]
+    if row["UnlockedBy"]:
+        result["unlocked_by"] = [required["PassiveSkillGraphId"] for required in row["UnlockedBy"]]
+    if row["VisibleForAscendancy"]:
+        result["visible_for_ascendancy"] = row["VisibleForAscendancy"]["Id"]
     if row["GrantedSkill"]:
         result["granted_skill"] = row["GrantedSkill"]["BaseItemType"]["Id"]
     if row["AtlasSubTree"]:
         result["atlas_subtree"] = atlas_subtree(row["AtlasSubTree"])
-    stats = dict(zip([stat["Id"] for stat in row["Stats"]], [row[f"Stat{i}Value"] for i in range(1, 5)]))
+    stats = dict(zip([stat["Id"] for stat in row["Stats"]], [row[f"Stat{i}Value"] for i in range(1, 8)]))
     result["stats"] = stats
-    if translation_file:
-        result["stat_text"] = translation_file.get_translation(stats.keys(), stats, lang=lang)
+    if translation_files:
+        texts = (tf.get_translation(stats.keys(), stats, lang=lang) for tf in translation_files)
+        result["stat_text"] = next((text for text in texts if text), [])
+    if row["VariantType"]:
+        result["variants"] = {
+            option["PassiveSkillGraphId"]: passive(option, translation_files, lang)
+            for option in variants.get(row["VariantType"]["Id"], [])
+        }
     return result
 
 
@@ -96,14 +107,18 @@ class passives(Parser_Module):
         if "PassiveSkillGraphId" not in all_passives.index:
             all_passives.build_index("PassiveSkillGraphId")
         self.index = all_passives.index["PassiveSkillGraphId"]
+        # A list-choice node's options are the PassiveSkillVariants rows of its VariantType; no graph places them.
+        variants = {}
+        for row in self.relational_reader["PassiveSkillVariants.dat64"]:
+            variants.setdefault(row["Type"]["Id"], []).append(row["Variant"])
         for tree in self.relational_reader["PassiveSkillTrees.dat64"]:
-            tf_name = TRANSLATION_FILES.get(tree["Name"]["Id"], None)
-            tf = self.get_cache(TranslationFileCache)[tf_name] if tf_name else None
+            tf_cache = self.get_cache(TranslationFileCache)
+            tfs = [tf_cache[name] for name in TRANSLATION_FILES.get(tree["Name"]["Id"], [])]
             psg = self.psg(tree["PassiveSkillGraph"])
             nodes = {}
             for p in psg.root_passives:
                 if p not in nodes:
-                    nodes[p] = passive(self.index[p], tf, self.language)
+                    nodes[p] = passive(self.index[p], tfs, self.language, variants)
             groups = []
             for group in psg.groups:
                 groups.append(
@@ -125,7 +140,9 @@ class passives(Parser_Module):
                 )
                 for node in group.nodes:
                     if node.passive_skill not in nodes:
-                        nodes[node.passive_skill] = passive(self.index[node.passive_skill], tf, self.language)
+                        nodes[node.passive_skill] = passive(
+                            self.index[node.passive_skill], tfs, self.language, variants
+                        )
             write_any_json(
                 {
                     "title": tree["Name"]["Text"],
