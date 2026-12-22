@@ -172,6 +172,14 @@ class GemConverter:
                 self.granted_effect_quality_stats[ge_id] = []
             self.granted_effect_quality_stats[ge_id].append(geq)
 
+        # support effects a meta gem grants beside its own skill are worded by the meta gem file
+        self.meta_gem_effects = {
+            granted_effect["Id"]
+            for gem_effect in self.relational_reader["GemEffects.dat64"]
+            if any(tag["Id"] == "meta" for tag in gem_effect["GemTags"] or [])
+            for granted_effect in gem_effect["AdditionalGrantedEffects"] or []
+        }
+
         self.tags = {}
         for tag in self.relational_reader["GemTags.dat64"]:
             name = tag["Name"]
@@ -373,6 +381,8 @@ class GemConverter:
                     if not stats:
                         continue
                     q_stat = {"stats": stats}
+                    if geq[sets_key]:
+                        q_stat["stat_sets"] = list(geq[sets_key])
                     # word the effect for the first stat set it applies to that describes it
                     applies_to = sorted(i for i in geq[sets_key] or [] if i < len(stat_set_translation_files))
                     candidates = [stat_set_translation_files[i] for i in applies_to] + [translation_file]
@@ -437,8 +447,7 @@ class GemConverter:
         gesses = [granted_effect["StatSet"]] + (granted_effect["AdditionalStatSets"] or [])
         if gesses:
             obj["stat_sets"] = []
-        skill_id = obj.get("active_skill").get("id") if "active_skill" in obj else None
-        translation_files = [self._get_translation_file(skill_id, i) for i in range(len(gesses))]
+        translation_files = [self._get_translation_file(granted_effect, i) for i in range(len(gesses))]
         for i, gess in enumerate(gesses):
             primary_gess = gesses[0]
             game_file_name, translation_file = translation_files[i]
@@ -464,9 +473,9 @@ class GemConverter:
 
         return obj
 
-    def _get_translation_file(self, skill_id: Optional[str], stat_set: int):
+    def _get_translation_file(self, granted_effect: DatRecord, stat_set: int):
         game_file_name = None
-        for game_file_name in self._get_possible_translation_files(skill_id, stat_set):
+        for game_file_name in self._get_possible_translation_files(granted_effect, stat_set):
             try:
                 return game_file_name, self.translation_file_cache[game_file_name]
             except (KeyError, FileNotFoundError):
@@ -476,19 +485,18 @@ class GemConverter:
                 raise
         return game_file_name, None
 
-    @staticmethod
-    def _get_possible_translation_files(
-        active_skill: Optional[str],
-        stat_set: int | None,
-    ) -> List[str]:
-        if active_skill is None:
+    def _get_possible_translation_files(self, granted_effect: DatRecord, stat_set: int) -> List[str]:
+        active_skill = granted_effect["ActiveSkill"]
+        if not active_skill:
+            if granted_effect["Id"] in self.meta_gem_effects:
+                return ["meta_gem_stat_descriptions.txt", "gem_stat_descriptions.txt"]
             return ["gem_stat_descriptions.txt"]
-        else:
-            return [
-                f"specific_skill_stat_descriptions/{active_skill}/statset_{stat_set}.csd",
-                f"specific_skill_stat_descriptions/{active_skill}.csd",
-                "skill_stat_descriptions.txt",
-            ]
+        # StatDescription names the file; a skill with one file per stat set names the first
+        named = active_skill["StatDescription"].removeprefix("Data/StatDescriptions/")
+        return [
+            *([named.replace("/statset_0.", f"/statset_{stat_set}."), named] if named else []),
+            "skill_stat_descriptions.txt",
+        ]
 
 
 class skills(Parser_Module):
