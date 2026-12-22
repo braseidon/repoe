@@ -15,6 +15,7 @@ Configure paths via env vars:
 """
 
 import os
+import re
 import sys
 from io import BytesIO
 
@@ -279,6 +280,26 @@ BUNDLES: dict[str, list[str]] = {
 # Bundles saved as lossless WebP (the rest use quality 95).
 LOSSLESS_BUNDLES = {"support-sockets", "item-sockets", "atlas-allocated-frames"}
 
+# Path of Exile 2 bundles, selected with POE_GAME=2 (point POE_GAME_PATH at the PoE2
+# client and OUT_ROOT at a folder of its own: many destination names match PoE1's).
+# Regexes over the IDL destination below Art/2DArt/UIImages/, ignoring case.
+# All are saved lossless.
+_P2 = r"InGame/(4K/)?"
+POE2_BUNDLES: dict[str, str] = {
+    "item-headers": _P2 + r"(Runic)?ItemsHeader[^/]*",
+    "item-headers-hardmode": _P2 + r"HardmodeItemsHeader[^/]*",
+    "item-separators": _P2 + r"(ItemsSeparator[^/]*|Separator)",
+    "item-symbols": _P2 + r"([^/]*ItemSymbol|VaalItemIcon|TradeableMicroIcon)",
+    "gem-popup-titles": _P2 + r"[^/]*GemItemPopupTitleBackground",
+    "sockets": _P2 + r"([^/]*Socket(Filled|Empty)[^/]*|Items[^/]*Socket[^/]*|ItemSocketHighlight)",
+    "passive-headers": _P2 + r"((Oracle)?(Normal|Notable|Keystone|Ascendancy|Jewel)PassiveHeader[^/]*|PassiveSkillScreenPassivePopupSeparator)",
+    # No sprite is named for the keyword popup: these are candidates, unconfirmed.
+    "keyword-popup-candidates": r"(Common/(4K/)?PopUpFrame|Misc/(4K/)?Tooltip[^/]*)",
+    # The skill panel's support sockets and gem popup, and the socket rings the
+    # per-gem lineage art sits in (the per-gem Backing/Item pairs are left out).
+    "skill-panel": r"InGame/SkillPanel/((4K/)?(SupportSocket|SkillPanelSocketSupport)[^/]*|SkillPanelPopup/(4K/)?[^/]*|Lineage/(4K/)?(Ring(Str|Dex|Int)|UniqueSocket))",
+}
+
 
 def extract_record(fs: FileSystem, record, out_path: str, lossless: bool = False) -> None:
     dds_bytes = fs.extract_dds(fs.get_file(record.source))
@@ -298,15 +319,29 @@ def main() -> None:
     fs = FileSystem(GAME_PATH)
     # index by destination for O(1) lookup
     by_dest = {}
+    poe2 = os.environ.get("POE_GAME") == "2"
     for idl_path in IDL_FILES:
+        try:
+            raw = fs.get_file(idl_path)
+        except Exception as error:  # noqa: BLE001 - PoE2 may lack the divination IDL
+            if not poe2:
+                raise
+            print(f"  no {idl_path}: {error}")
+            continue
         idl = IDLFile()
-        idl.read(file_path_or_raw=fs.get_file(idl_path))
+        idl.read(file_path_or_raw=raw)
         by_dest.update({r.destination: r for r in idl})
 
-    # Expand prefix bundles into explicit destination lists.
-    bundles = dict(BUNDLES)
-    for bundle_name, prefix in PREFIX_BUNDLES.items():
-        bundles[bundle_name] = sorted(d for d in by_dest if d.startswith(prefix))
+    # Expand prefix and regex bundles into explicit destination lists.
+    if poe2:
+        bundles = {}
+        for bundle_name, pattern in POE2_BUNDLES.items():
+            regex = re.compile("Art/2DArt/UIImages/" + pattern, re.IGNORECASE)
+            bundles[bundle_name] = sorted(d for d in by_dest if regex.fullmatch(d))
+    else:
+        bundles = dict(BUNDLES)
+        for bundle_name, prefix in PREFIX_BUNDLES.items():
+            bundles[bundle_name] = sorted(d for d in by_dest if d.startswith(prefix))
 
     # Optional argv filter: `extract_ui_bundles.py memory-strands item-symbols`
     if len(sys.argv) > 1:
@@ -334,7 +369,7 @@ def main() -> None:
                 # Not a UIImages path at all (e.g. the UIDivinationImages card frames).
                 tail = dest.rsplit("/", 1)[-1]
             out_path = os.path.join(OUT_ROOT, bundle_name, tail)
-            extract_record(fs, record, out_path, lossless=bundle_name in LOSSLESS_BUNDLES)
+            extract_record(fs, record, out_path, lossless=poe2 or bundle_name in LOSSLESS_BUNDLES)
             total += 1
             print(f"  OK  {tail}.webp  ({record.x2 - record.x1 + 1}x{record.y2 - record.y1 + 1})")
     print(f"\nExtracted {total} images to {OUT_ROOT}")
