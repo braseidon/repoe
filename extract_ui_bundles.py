@@ -289,7 +289,7 @@ POE2_BUNDLES: dict[str, str] = {
     "item-headers": _P2 + r"(Runic)?ItemsHeader[^/]*",
     "item-headers-hardmode": _P2 + r"HardmodeItemsHeader[^/]*",
     "item-separators": _P2 + r"(ItemsSeparator[^/]*|Separator)",
-    "item-symbols": _P2 + r"([^/]*ItemSymbol|VaalItemIcon|TradeableMicroIcon)",
+    "item-symbols": _P2 + r"([^/]*ItemSymbol|ExperimentedUniqueSymbol|VaalItemIcon|TradeableMicroIcon)",
     "gem-popup-titles": _P2 + r"[^/]*GemItemPopupTitleBackground",
     "sockets": _P2 + r"([^/]*Socket(Filled|Empty)[^/]*|Items[^/]*Socket[^/]*|ItemSocketHighlight)",
     "passive-headers": _P2 + r"((Oracle)?(Normal|Notable|Keystone|Ascendancy|Jewel)PassiveHeader[^/]*|PassiveSkillScreenPassivePopupSeparator)",
