@@ -123,6 +123,12 @@
                 },
                 "is_markup": {
                     "type": "boolean"
+                },
+                "restrictions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             },
             "required": [

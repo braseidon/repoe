@@ -282,6 +282,9 @@ class GemConverter:
                 r["vaal"] = {"souls": gepl["VaalSouls"], "stored_uses": gepl["VaalStoredUses"]}
 
         r["reservations"] = self._convert_reservations(gepl)
+        # e.g. Heightened Curse (140); two monster skills hold 0
+        if gepl["ReservationMultiplier"] not in (0, 100):
+            r["reservation_multiplier"] = gepl["ReservationMultiplier"]
         return r
 
     def _convert_gess(

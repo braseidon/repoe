@@ -124,6 +124,8 @@ class stat_translations(Parser_Module):
             )
             if "markup" in s.quantifier.string_handlers:
                 value.is_markup = True
+            if s.restrictions:
+                value.restrictions = s.restrictions
 
             return value
         except Exception as e:

@@ -48,6 +48,7 @@ class Stat(BaseModel):
     string: str
     reminder_text: str | None = None
     is_markup: bool | None = None
+    restrictions: list[str] | None = None
 
 
 class TradeStatOption(BaseModel):
