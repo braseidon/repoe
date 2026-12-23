@@ -15,6 +15,14 @@ class GrantsBuff(BaseModel):
     stats: dict[str, int]
 
 
+class ImplicitSkill(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    skill: str
+    off_hand_only: bool
+
+
 class Armour(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -85,6 +93,8 @@ class Properties(BaseModel):
     physical_damage_max: int | None = None
     physical_damage_min: int | None = None
     range: int | None = None
+    reload_time: int | None = None
+    spirit: int | None = None
     mana_burn_ms: int | None = None
     cooldown_ms: int | None = None
     monster_id: str | None = None
@@ -111,6 +121,7 @@ class BaseItemsSchemaValue(BaseModel):
     requirements: Requirements | None = None
     grants_buff: GrantsBuff | None = None
     skills_granted: list[str] | None = None
+    implicit_skills: list[ImplicitSkill] | None = None
     flavour_text_id: str | None = None
     card_art_file: str | None = None
 

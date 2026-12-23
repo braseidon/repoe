@@ -63,6 +63,12 @@
                         "type": "string"
                     }
                 },
+                "implicit_skills": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ImplicitSkill"
+                    }
+                },
                 "flavour_text_id": {
                     "type": "string"
                 },
@@ -84,6 +90,23 @@
                 "visual_identity"
             ],
             "title": "BaseItemsSchemaValue"
+        },
+        "ImplicitSkill": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "skill": {
+                    "type": "string"
+                },
+                "off_hand_only": {
+                    "type": "boolean"
+                }
+            },
+            "required": [
+                "skill",
+                "off_hand_only"
+            ],
+            "title": "ImplicitSkill"
         },
         "GrantsBuff": {
             "type": "object",
@@ -170,6 +193,12 @@
                     "type": "integer"
                 },
                 "range": {
+                    "type": "integer"
+                },
+                "reload_time": {
+                    "type": "integer"
+                },
+                "spirit": {
                     "type": "integer"
                 },
                 "mana_burn_ms": {

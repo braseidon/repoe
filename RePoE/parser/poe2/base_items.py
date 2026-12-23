@@ -70,6 +70,19 @@ def _convert_flask_properties(flask_row: Optional[DatRecord], properties: Dict[s
     _add_if_greater_zero(flask_row["RecoveryTime"], "duration", properties)
 
 
+def _convert_flask_buff(flask_row: Optional[DatRecord], item_object: Dict[str, Any]) -> None:
+    """What a charm grants while active: the valued stats, and the flags as 1."""
+    if flask_row is None or not flask_row["UtilityBuff"]:
+        return
+    if len(flask_row["UtilityBuff"]) > 1:
+        raise ValueError(f"{flask_row['BaseItemTypesKey']['Id']} grants more than one buff, grants_buff holds one")
+    buff = flask_row["UtilityBuff"][0]
+    definition = buff["BuffDefinition"]
+    stats = {stat["Id"]: value for stat, value in zip(definition["GrantedStats"], buff["StatValues"])}
+    stats.update({stat["Id"]: 1 for stat in definition["GrantedFlags"]})
+    item_object["grants_buff"] = {"id": definition["Id"], "stats": stats}
+
+
 def _convert_flask_charge_properties(flask_row: Optional[DatRecord], properties: Dict[str, Any]) -> None:
     if flask_row is None:
         return
@@ -85,6 +98,7 @@ def _convert_weapon_properties(weapon_row: Optional[DatRecord], properties: Dict
     properties["physical_damage_min"] = weapon_row["DamageMin"]
     properties["physical_damage_max"] = weapon_row["DamageMax"]
     properties["range"] = weapon_row["RangeMax"]
+    _add_if_greater_zero(weapon_row["ReloadTime"], "reload_time", properties)
 
 
 def _convert_currency_properties(currency_row: Optional[DatRecord], properties: Dict[str, Any]) -> None:
@@ -122,6 +136,21 @@ def _convert_inherent_skills(item_id: str, skills_dict: Dict[str, List[str]], it
         item_object["skills_granted"] = skills
 
 
+def _create_implicit_skills_dict(relational_reader) -> Dict[str, Dict[str, Any]]:
+    """Implicit mod id -> the skill it prints on the item ("Grants Skill: Raise Shield").
+
+    These mods have no stat text of their own. Key0 is a row number of Mods.dat64.
+    """
+    mods = relational_reader["Mods.dat64"]
+    return {
+        mods[row["Key0"]]["Id"]: {
+            "skill": row["SkillGem"]["BaseItemType"]["Id"],
+            "off_hand_only": row["Flag0"],
+        }
+        for row in relational_reader["CharacterSkillDisplayMods.dat64"]
+    }
+
+
 class base_items(Parser_Module):
     def write(self) -> None:
         relational_reader = self.relational_reader
@@ -135,6 +164,8 @@ class base_items(Parser_Module):
         weapon_types = _create_default_dict(relational_reader["WeaponTypes.dat64"])
         currency_type = _create_default_dict(relational_reader["CurrencyItems.dat64"])
         item_skills = _create_skills_dict(relational_reader, col="BaseItemType")
+        implicit_skills = _create_implicit_skills_dict(relational_reader)
+        item_spirit = _create_default_dict(relational_reader["ItemSpirit.dat64"], col="BaseItemType")
         # Not covered here: SkillGems.dat64 (see gems.py), Essences.dat64 (see essences.py)
 
         root = {}
@@ -157,6 +188,8 @@ class base_items(Parser_Module):
             _convert_flask_charge_properties(flask_charges[item_id], properties)
             _convert_weapon_properties(weapon_types[item_id], properties)
             _convert_currency_properties(currency_type[item_id], properties)
+            if item_spirit[item_id]:
+                properties["spirit"] = item_spirit[item_id]["SpiritGranted"]
             visual_identity = item["ItemVisualIdentity"]
             dds_file = visual_identity["DDSFile"]
             result = {
@@ -183,6 +216,10 @@ class base_items(Parser_Module):
                 ),
             }
             _convert_inherent_skills(item_id, item_skills, result)
+            _convert_flask_buff(flask_types[item_id], result)
+            shown_skills = [implicit_skills[mod] for mod in result["implicits"] if mod in implicit_skills]
+            if shown_skills:
+                result["implicit_skills"] = shown_skills
             root[item_id] = result
             if item_class:
                 by_class[item_class][item_id] = result
