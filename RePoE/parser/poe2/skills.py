@@ -447,6 +447,11 @@ class GemConverter:
         gesses = [granted_effect["StatSet"]] + (granted_effect["AdditionalStatSets"] or [])
         if gesses:
             obj["stat_sets"] = []
+        # unnamed in the spec: positions in stat_sets in the order the tooltip shows them; absent: as listed
+        if granted_effect["Data0"]:
+            obj["stat_set_display_order"] = list(granted_effect["Data0"])
+        # unnamed in the spec: true when the first stat set's label titles the skill, false when its own name does
+        obj["titled_by_stat_set"] = granted_effect["Flag4"]
         translation_files = [self._get_translation_file(granted_effect, i) for i in range(len(gesses))]
         for i, gess in enumerate(gesses):
             primary_gess = gesses[0]

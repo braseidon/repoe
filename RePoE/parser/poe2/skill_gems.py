@@ -55,6 +55,11 @@ def convert_gem(skill_gem: DatRecord, gem_effect: DatRecord, support_gem: Option
     }
 
     obj["grants_skills"] = [s["Id"] for s in [gem_effect["GrantedEffect"]] + gem_effect["AdditionalGrantedEffects"]]
+    # positions in grants_skills of the skills the gem's tooltip shows, in its order; absent: all, as listed
+    if gem_effect["GrantedEffectDisplayOrder"]:
+        obj["skill_display_order"] = list(gem_effect["GrantedEffectDisplayOrder"])
+    # unnamed in the spec: true on the gems whose tooltip tabs have no title, e.g. Blink
+    obj["hides_skill_names"] = gem_effect["Flag1"]
 
     _convert_base_item_specific(skill_gem["BaseItemType"], obj)
 
