@@ -278,6 +278,9 @@ class GemConverter:
             # Skills with their own attack time, e.g. Worldcutter (2666 ms)
             if gepl["AttackTime"] != 0:
                 r["attack_time"] = gepl["AttackTime"]
+            # Milliseconds on top of the weapon's attack time, e.g. Earthquake (200)
+            if gepl["Unknown6"] != 0:
+                r["added_attack_time"] = gepl["Unknown6"]
             if gepl["VaalSouls"] > 0:
                 r["vaal"] = {"souls": gepl["VaalSouls"], "stored_uses": gepl["VaalStoredUses"]}
 
@@ -316,6 +319,11 @@ class GemConverter:
             stats.append({"id": k["Id"], "value": 1, "type": "implicit"})
         for k in gesspl["AdditionalFlags"]:
             stats.append({"id": k["Id"], "value": 1, "type": "flag"})
+
+        # A set whose label has Flag1 false still adds its values to the primary set's, but prints only
+        # the lines of its own stats: Earthquake's Aftershock (radius 1.8 + 1 metres) has none of the
+        # Impact's others
+        prints_only = {stat["id"] for stat in stats} if gess["Label"] and not gess["Label"]["Flag1"] else None
 
         # copy stats from primary stat set
         if gess != primary_gess:
@@ -359,6 +367,8 @@ class GemConverter:
 
             for i, stats in enumerate(trans.found_ids):
                 stats = [stat for stat in stats if value_map.get(stat, None)]
+                if prints_only is not None and prints_only.isdisjoint(stats):
+                    continue
                 key = "\n".join(stats)
                 stat_text[key] = trans.found_lines[i]
                 stat_order[key] = trans.tf_indices[i]
