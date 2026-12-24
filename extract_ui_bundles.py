@@ -298,6 +298,11 @@ POE2_BUNDLES: dict[str, str] = {
     # The skill panel's support sockets and gem popup, and the socket rings the
     # per-gem lineage art sits in (the per-gem Backing/Item pairs are left out).
     "skill-panel": r"InGame/SkillPanel/((4K/)?(SupportSocket|SkillPanelSocketSupport)[^/]*|SkillPanelPopup/(4K/)?[^/]*|Lineage/(4K/)?(Ring(Str|Dex|Int)|UniqueSocket))",
+    # The campaign reward passives around the middle of the tree: icons, their frames
+    # and the ring behind them. PassiveSkillQuestStaticRewards.dat names each icon.
+    "passive-tree-bonuses": r"InGame/PassiveTree/(BonusIcons/[^/]*|BonusBg[^/]*|PassiveTreeMainCircle[^/]*)",
+    # Sinister Jewel Socket frame, and the blighted notable frames.
+    "passive-special-frames": _P2 + r"(Delirium/VoicesJewel/(4k/)?VoicesJewelFrame|PassiveSkillScreenBlightedNotableFrame[^/]*)",
 }
 
 
