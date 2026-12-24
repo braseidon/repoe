@@ -2,14 +2,16 @@ from collections import defaultdict
 from typing import Any, Dict, Optional
 
 from PyPoE.poe.file.dat import DatReader, DatRecord
+from PyPoE.poe.file.file_system import FileSystem
 from PyPoE.poe.file.idl import IDLFile
-from PyPoE.poe.file.it import ITFileCache
+from PyPoE.poe.file.it import ITFile, ITFileCache
 from PyPoE.poe.poe1constants import MOD_DOMAIN
 from RePoE.parser import Parser_Module
 from RePoE.parser.util import (
     call_with_default_args,
     crop,
     export_image,
+    file_exists,
     get_id_or_none,
     get_release_state,
     write_json,
@@ -180,9 +182,43 @@ def _card_art_dds_file(card_art_row: Optional[DatRecord]) -> Optional[str]:
     return card_art_row["ArtFile"] + ".dds"
 
 
+class _OwnITFile(ITFile):
+    """An .it file holding only the keys it states itself, none from the file it extends."""
+
+    def merge(self, other: ITFile) -> None:
+        pass
+
+
+def _own_description_text_id(file_system: FileSystem, item_id: str) -> Optional[str]:
+    """The ClientStrings id an item's own .it file names, or None: most items have no .it file of their own.
+
+    A text only the inherited file names is not returned. Whole classes (gems, flasks, maps, jewels)
+    inherit one generic line that way.
+    """
+    path = item_id + ".it"
+    if not file_exists(file_system, path):
+        return None
+    itfile = _OwnITFile(parent_or_file_system=file_system)
+    itfile.read(file_system.get_file(path))
+    return itfile["Base"].get("description_text")
+
+
 class base_items(Parser_Module):
+    def _add_own_directions(self, item_id: str, client_strings: Dict[str, str], properties: Dict[str, Any]) -> None:
+        # CurrencyItems.Directions wins; its row can also be there with a blank text.
+        if properties.get("directions"):
+            return
+        text_id = _own_description_text_id(self.file_system, item_id)
+        if text_id is None:
+            return
+        if text_id not in client_strings:
+            print(f"No ClientStrings row {text_id}, the description_text of {item_id}")
+            return
+        properties["directions"] = client_strings[text_id]
+
     def write(self) -> None:
         relational_reader = self.relational_reader
+        client_strings = {row["Id"]: row["Text"] for row in relational_reader["ClientStrings.dat64"]}
         attribute_requirements = _create_default_dict(relational_reader["ComponentAttributeRequirements.dat64"])
         armour_types = _create_default_dict(relational_reader["ArmourTypes.dat64"])
         shield_types = _create_default_dict(relational_reader["ShieldTypes.dat64"])
@@ -230,6 +266,7 @@ class base_items(Parser_Module):
             _convert_currency_properties(currency_type[item_id], properties)
             _convert_tincture_properties(tincture_type[item_id], properties)
             _convert_corpse_properties(corpse_type[item_id], properties)
+            self._add_own_directions(item_id, client_strings, properties)
             root[item_id] = {
                 "name": item["Name"],
                 "item_class": item["ItemClassesKey"]["Id"],
