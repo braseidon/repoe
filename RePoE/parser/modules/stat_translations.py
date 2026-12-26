@@ -322,9 +322,7 @@ class stat_translations(Parser_Module):
                             else None
                         ),
                         "values": {
-                            # keyed by the stat value, the inverse of the handler's lookup: the value
-                            # minus index_start is the row's index column, or its row id when the
-                            # handler has none; format_value turns a referenced row into its text
+                            # the handler looks up the stat's value minus index_start
                             str(
                                 (r[handler.index_column] if handler.index_column else r.rowid) + handler.index_start
                             ): handler.format_value(r[handler.value_column])

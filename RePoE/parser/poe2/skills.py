@@ -207,12 +207,18 @@ class GemConverter:
             stat_conversions[in_stat["Id"]] = out_stat["Id"]
         skill_totem_id = active_skill["SkillTotemId"]
         is_skill_totem = skill_totem_id is not None and skill_totem_id in self._skill_totem_life_multipliers
+        weapon_requirement = active_skill["WeaponRequirements"]
+        weapon_restrictions = (
+            [wieldable["ItemClass"]["Id"] for wieldable in weapon_requirement["WieldableClasses"]]
+            if weapon_requirement
+            else []
+        )
         r = {
             "id": active_skill["Id"],
             "display_name": active_skill["DisplayedName"],
             "description": active_skill["Description"],
             "types": self._select_active_skill_types(active_skill["ActiveSkillTypes"]),
-            "weapon_restrictions": [],  # TODO: ActiveSkillWeaponRequirement.dat
+            "weapon_restrictions": weapon_restrictions,
             "is_skill_totem": is_skill_totem,
             "is_manually_casted": active_skill["IsManuallyCasted"],
             "stat_conversions": stat_conversions,
@@ -320,10 +326,10 @@ class GemConverter:
         for k in gesspl["AdditionalFlags"]:
             stats.append({"id": k["Id"], "value": 1, "type": "flag"})
 
-        # A set whose label has Flag1 false still adds its values to the primary set's, but prints only
-        # the lines of its own stats: Earthquake's Aftershock (radius 1.8 + 1 metres) has none of the
-        # Impact's others
-        prints_only = {stat["id"] for stat in stats} if gess["Label"] and not gess["Label"]["Flag1"] else None
+        # Without PrimaryStatSetStats the set still adds to the primary set's values, but the game only shows
+        # lines for the set's own stats (Earthquake's Aftershock doesn't repeat Impact's lines)
+        label = gess["Label"]
+        prints_only = {stat["id"] for stat in stats} if label and not label["PrimaryStatSetStats"] else None
 
         # copy stats from primary stat set
         if gess != primary_gess:

@@ -10,13 +10,14 @@ from io import BytesIO
 from typing import Any, Optional
 
 from PIL import Image
+from PyPoE.poe.constants import VERSION
 from pydantic import BaseModel
 import requests
 from PyPoE.poe.file.dat import RelationalReader
 from PyPoE.poe.file.file_system import FileSystem
-from PyPoE.poe.file.specification.data import generated, poe2
+from PyPoE.poe.file.specification import load
 
-from RePoE import __DATA_PATH__, __POE2_DATA_PATH__
+from RePoE import __DATA_PATH__, __POE2_DATA_PATH__, __TMP_DIR__
 from RePoE.parser import Parser_Module
 from RePoE.parser.constants import (
     LEGACY_ITEMS,
@@ -113,9 +114,9 @@ def get_cdn_url(n: int):
     return url
 
 
-def load_file_system(ggpk_path: str) -> FileSystem:
+def load_file_system(ggpk_path: str, download_cache_dir: str = None) -> FileSystem:
     print("Reading game data from", ggpk_path)
-    return FileSystem(ggpk_path)
+    return FileSystem(ggpk_path, download_cache_dir=download_cache_dir)
 
 
 def create_relational_reader(file_system: FileSystem, language: str, poe2spec: bool) -> RelationalReader:
@@ -126,7 +127,7 @@ def create_relational_reader(file_system: FileSystem, language: str, poe2spec: b
     }
     return RelationalReader(
         path_or_file_system=file_system,
-        specification=poe2.specification if poe2spec else generated.specification,
+        specification=load(version=VERSION.POE2 if poe2spec else VERSION.GENERATED),
         read_options=opt,
         language=language,
     )
@@ -139,8 +140,9 @@ def call_with_default_args(
     module: type[Parser_Module],
     poe2spec="poe2" in sys.argv[0],
     language="English",
+    download_cache_dir: str = __TMP_DIR__,
 ):
-    file_system = load_file_system(get_cdn_url(2 if poe2spec else 1))
+    file_system = load_file_system(get_cdn_url(2 if poe2spec else 1), download_cache_dir=download_cache_dir)
     return module(
         file_system=file_system,
         data_path=__POE2_DATA_PATH__ if poe2spec else __DATA_PATH__,
