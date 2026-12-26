@@ -63,6 +63,8 @@ PREFIX_BUNDLES: dict[str, str] = {
     # Harbinger unique flavour text: FlavourText.dat writes it as <<HBGAa>>
     # codes, one sprite per code, drawn inline by the client.
     "harbinger-glyphs": "Art/2DArt/UIImages/InGame/HarbingerGlyph/",
+    # The icons of the Blight towers, all tiers and specialisations.
+    "blight-tower-icons": "Art/2DArt/UIImages/InGame/Blight/Tower Icons/",
 }
 
 BUNDLES: dict[str, list[str]] = {
@@ -100,6 +102,11 @@ BUNDLES: dict[str, list[str]] = {
     ],
     "ascendancy-icons": [_icon_dest("", a, s) for a, s in _CLASS_ICONS],
     "ascendancy-icons-4k": [_icon_dest("4K/", a, s) for a, s in _CLASS_ICONS],
+    # Bestiary menu pictures of single beasts.
+    "bestiary-beasts": [
+        "Art/2DArt/UIImages/InGame/Bestiary/ItemIcons/BlueNessaCrabTier3",
+        "Art/2DArt/UIImages/InGame/Bestiary/ItemIcons/BlueRhexLargeTier3",
+    ],
     "corpse-eaters": [
         "Art/2DArt/UIImages/InGame/Azmeri/CorpseEaterConstruct",
         "Art/2DArt/UIImages/InGame/Azmeri/CorpseEaterBeasts",
