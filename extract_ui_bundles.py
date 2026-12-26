@@ -310,6 +310,9 @@ POE2_BUNDLES: dict[str, str] = {
     "passive-tree-bonuses": r"InGame/PassiveTree/(BonusIcons/[^/]*|BonusBg[^/]*|PassiveTreeMainCircle[^/]*)",
     # Sinister Jewel Socket frame, and the blighted notable frames.
     "passive-special-frames": _P2 + r"(Delirium/VoicesJewel/(4k/)?VoicesJewelFrame|PassiveSkillScreenBlightedNotableFrame[^/]*)",
+    # Class and ascendancy portraits, 182x142. PoE2's names carry `Four` (`b` = the
+    # second class of an attribute pair); the names without it are PoE1 leftovers.
+    "class-icons-4k": r"Common/4K/Icon(Str|Dex|Int|StrDex|StrInt|DexInt)Fourb?(_[^/]+)?",
 }
 
 
