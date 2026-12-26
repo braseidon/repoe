@@ -308,6 +308,9 @@ POE2_BUNDLES: dict[str, str] = {
     # The campaign reward passives around the middle of the tree: icons, their frames
     # and the ring behind them. PassiveSkillQuestStaticRewards.dat names each icon.
     "passive-tree-bonuses": r"InGame/PassiveTree/(BonusIcons/[^/]*|BonusBg[^/]*|PassiveTreeMainCircle[^/]*)",
+    # The art drawn behind an allocated passive or mastery. PassiveSkillTreeMasteryArt.dat
+    # ActiveEffectImage names each one.
+    "passive-mastery-patterns": r"InGame/PassiveMastery/MasteryBackgroundGraphic/[^/]*",
     # Sinister Jewel Socket frame, and the blighted notable frames.
     "passive-special-frames": _P2 + r"(Delirium/VoicesJewel/(4k/)?VoicesJewelFrame|PassiveSkillScreenBlightedNotableFrame[^/]*)",
     # Class and ascendancy portraits, 182x142. PoE2's names carry `Four` (`b` = the
