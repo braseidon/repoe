@@ -6,6 +6,7 @@ from PyPoE.poe.file.file_system import FileSystem
 from PyPoE.poe.file.translations import TranslationFileCache, TranslationString, TranslationFile
 from RePoE.parser import Parser_Module
 from RePoE.parser.constants import COOLDOWN_BYPASS_TYPES
+from RePoE.parser.modules.gems import GemConverter as Poe1GemConverter
 from RePoE.parser.util import call_with_default_args, write_any_json
 
 
@@ -305,8 +306,14 @@ class GemConverter:
         primary_gess: DatRecord,
         primary_gesspl: DatRecord,
         stat_set_translation_files: List[TranslationFile],
+        export_interpolation: bool = False,
     ) -> Dict[str, Any]:
+        """With export_interpolation the row also has its actor_level, its float and additional stats the inputs
+        their values are computed from, and first_set_stats the stats whose value is, or includes, the first
+        stat set's: that part scales by the first set's inputs and effectiveness, not by this set's."""
         r = {}
+        if export_interpolation:
+            r["actor_level"] = gesspl["ActorLevel"]
 
         if gesspl["BaseMultiplier"] != 0:
             mult = 100 + gesspl["BaseMultiplier"] / 100
@@ -315,12 +322,18 @@ class GemConverter:
             r["crit_chance"] = gesspl["SpellCritChance"] or gesspl["AttackCritChance"]
 
         stats = []
-        for k, v in zip(gesspl["FloatStats"], gesspl["BaseResolvedValues"]):
-            stats.append({"id": k["Id"], "value": v, "type": "float"})
+        for i, (k, v) in enumerate(zip(gesspl["FloatStats"], gesspl["BaseResolvedValues"])):
+            stat = {"id": k["Id"], "value": v, "type": "float"}
+            if export_interpolation:
+                stat.update(Poe1GemConverter._float_stat_interpolation(gesspl, i))
+            stats.append(stat)
         for k, v in zip(gess["ConstantStats"], gess["ConstantStatsValues"]):
             stats.append({"id": k["Id"], "value": v, "type": "constant"})
-        for k, v in zip(gesspl["AdditionalStats"], gesspl["AdditionalStatsValues"]):
-            stats.append({"id": k["Id"], "value": v, "type": "additional"})
+        for i, (k, v) in enumerate(zip(gesspl["AdditionalStats"], gesspl["AdditionalStatsValues"])):
+            stat = {"id": k["Id"], "value": v, "type": "additional"}
+            if export_interpolation:
+                stat.update(Poe1GemConverter._additional_stat_interpolation(gesspl, i))
+            stats.append(stat)
         for k in gess["ImplicitStats"]:
             stats.append({"id": k["Id"], "value": 1, "type": "implicit"})
         for k in gesspl["AdditionalFlags"]:
@@ -346,6 +359,14 @@ class GemConverter:
             for k in primary_gess["ImplicitStats"]:
                 if k not in ignored_stats:
                     stats.append({"id": k["Id"], "value": 1, "type": "implicit"})
+            if export_interpolation:
+                first_set_stats = [
+                    k["Id"]
+                    for k in (*primary_gesspl["FloatStats"], *primary_gesspl["AdditionalStats"])
+                    if k not in ignored_stats
+                ]
+                if first_set_stats:
+                    r["first_set_stats"] = first_set_stats
 
         # consolidate duplicate stats with summed values
         stat_map = {}
@@ -451,6 +472,10 @@ class GemConverter:
             obj["cast_time"] = granted_effect["CastTime"]
             obj["active_skill"] = self._convert_active_skill(granted_effect["ActiveSkill"])
 
+        # the same on a skill that summons a minion and on the skills that command it
+        if granted_effect["MinionType"]:
+            obj["minion_type"] = granted_effect["MinionType"]["Id"]
+
         # GrantedEffectsPerLevel
         obj["stats"] = {}
         obj["per_level"] = {}
@@ -472,11 +497,18 @@ class GemConverter:
         # unnamed in the spec: true when the first stat set's label titles the skill, false when its own name does
         obj["titled_by_stat_set"] = granted_effect["Flag4"]
         translation_files = [self._get_translation_file(granted_effect, i) for i in range(len(gesses))]
+        # a minion uses these at its own level, which their rows don't cover
+        is_commandable = any(
+            stat["Id"] == "is_commandable_skill" for gess in gesses for stat in gess["ImplicitStats"] or []
+        )
         for i, gess in enumerate(gesses):
             primary_gess = gesses[0]
             game_file_name, translation_file = translation_files[i]
             gepls_dict = {}
-            for gesspl, primary_gesspl in zip(self.gesspls[gess["Id"]], self.gesspls[primary_gess["Id"]]):
+            primary_gesspls = self.gesspls[primary_gess["Id"]]
+            for row, gesspl in enumerate(self.gesspls[gess["Id"]]):
+                # a set can have more rows than the first set, whose last row then holds for the rest
+                primary_gesspl = primary_gesspls[min(row, len(primary_gesspls) - 1)]
                 gepls_dict[gesspl["GemLevel"]] = self._convert_gess(
                     granted_effect,
                     gess,
@@ -485,15 +517,19 @@ class GemConverter:
                     primary_gess,
                     primary_gesspl,
                     [tf for _, tf in translation_files],
+                    is_commandable,
                 )
-            obj["stat_sets"].append(
-                {
-                    "id": gess["Id"],
-                    "per_level": gepls_dict,
-                    "translation_file": game_file_name,
-                    "label": gess["Label"],
-                }
-            )
+            stat_set = {
+                "id": gess["Id"],
+                "per_level": gepls_dict,
+                "translation_file": game_file_name,
+                "label": gess["Label"],
+            }
+            if is_commandable:
+                stat_set["base_effectiveness"] = gess["BaseEffectiveness"]
+                stat_set["incremental_effectiveness"] = gess["IncrementalEffectiveness"]
+                stat_set["damage_incremental_effectiveness"] = gess["DamageIncrementalEffectiveness"]
+            obj["stat_sets"].append(stat_set)
 
         return obj
 
