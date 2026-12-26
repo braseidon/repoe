@@ -1,7 +1,7 @@
 from PyPoE.poe.file.translations import TranslationFileCache
 
 from RePoE.parser import Parser_Module
-from RePoE.parser.poe2.passives import uiart, passive
+from RePoE.parser.poe2.passives import TRANSLATION_FILES, passive, uiart
 from RePoE.parser.util import call_with_default_args, write_any_json
 
 COLS = {
@@ -31,7 +31,8 @@ class ascendancies(Parser_Module):
         )
 
     def process(self, row):
-        tf = self.get_cache(TranslationFileCache)["passive_skill_stat_descriptions.txt"]
+        tf_cache = self.get_cache(TranslationFileCache)
+        tfs = [tf_cache[name] for name in TRANSLATION_FILES["PassiveTreePanelTitle"]]
 
         data = {v: row[k] for k, v in COLS.items()}
         data["art"] = uiart(row["UIArt"])
@@ -39,7 +40,7 @@ class ascendancies(Parser_Module):
             data["passive_overrides"] = [
                 {
                     "from_hash": o["SkillToOverride"]["PassiveSkillGraphId"],
-                    "to_passive": passive(o["Override"], tf, self.language),
+                    "to_passive": passive(o["Override"], tfs, self.language),
                 }
                 for o in self.relational_reader["AscendancyPassiveSkillOverrides.dat64"].index[
                     "AscendancyToOverrideFor"
