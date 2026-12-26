@@ -42,6 +42,8 @@ def passive(row, translation_files, lang, variants={}):
         result["ascendancy"] = row["Ascendancy"]["Id"]
     if row["Icon_DDSFile"]:
         result["icon"] = row["Icon_DDSFile"]
+    if row["MasteryGroup"]:
+        result["mastery_art"] = row["MasteryGroup"]["Art"]["ActiveEffectImage"]
     if row["UnlockedBy"]:
         result["unlocked_by"] = [required["PassiveSkillGraphId"] for required in row["UnlockedBy"]]
     if row["VisibleForAscendancy"]:

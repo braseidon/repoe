@@ -63,6 +63,8 @@ PREFIX_BUNDLES: dict[str, str] = {
     # Harbinger unique flavour text: FlavourText.dat writes it as <<HBGAa>>
     # codes, one sprite per code, drawn inline by the client.
     "harbinger-glyphs": "Art/2DArt/UIImages/InGame/HarbingerGlyph/",
+    # The icons of the Blight towers, all tiers and specialisations.
+    "blight-tower-icons": "Art/2DArt/UIImages/InGame/Blight/Tower Icons/",
 }
 
 BUNDLES: dict[str, list[str]] = {
@@ -100,6 +102,11 @@ BUNDLES: dict[str, list[str]] = {
     ],
     "ascendancy-icons": [_icon_dest("", a, s) for a, s in _CLASS_ICONS],
     "ascendancy-icons-4k": [_icon_dest("4K/", a, s) for a, s in _CLASS_ICONS],
+    # Bestiary menu pictures of single beasts.
+    "bestiary-beasts": [
+        "Art/2DArt/UIImages/InGame/Bestiary/ItemIcons/BlueNessaCrabTier3",
+        "Art/2DArt/UIImages/InGame/Bestiary/ItemIcons/BlueRhexLargeTier3",
+    ],
     "corpse-eaters": [
         "Art/2DArt/UIImages/InGame/Azmeri/CorpseEaterConstruct",
         "Art/2DArt/UIImages/InGame/Azmeri/CorpseEaterBeasts",
@@ -301,8 +308,14 @@ POE2_BUNDLES: dict[str, str] = {
     # The campaign reward passives around the middle of the tree: icons, their frames
     # and the ring behind them. PassiveSkillQuestStaticRewards.dat names each icon.
     "passive-tree-bonuses": r"InGame/PassiveTree/(BonusIcons/[^/]*|BonusBg[^/]*|PassiveTreeMainCircle[^/]*)",
+    # The art drawn behind an allocated passive or mastery. PassiveSkillTreeMasteryArt.dat
+    # ActiveEffectImage names each one.
+    "passive-mastery-patterns": r"InGame/PassiveMastery/MasteryBackgroundGraphic/[^/]*",
     # Sinister Jewel Socket frame, and the blighted notable frames.
     "passive-special-frames": _P2 + r"(Delirium/VoicesJewel/(4k/)?VoicesJewelFrame|PassiveSkillScreenBlightedNotableFrame[^/]*)",
+    # Class and ascendancy portraits, 182x142. PoE2's names carry `Four` (`b` = the
+    # second class of an attribute pair); the names without it are PoE1 leftovers.
+    "class-icons-4k": r"Common/4K/Icon(Str|Dex|Int|StrDex|StrInt|DexInt)Fourb?(_[^/]+)?",
 }
 
 
