@@ -139,13 +139,12 @@ def _convert_inherent_skills(item_id: str, skills_dict: Dict[str, List[str]], it
 def _create_implicit_skills_dict(relational_reader) -> Dict[str, Dict[str, Any]]:
     """Implicit mod id -> the skill it prints on the item ("Grants Skill: Raise Shield").
 
-    These mods have no stat text of their own. Key0 is a row number of Mods.dat64.
+    These mods have no stat text of their own.
     """
-    mods = relational_reader["Mods.dat64"]
     return {
-        mods[row["Key0"]]["Id"]: {
+        row["Mod"]["Id"]: {
             "skill": row["SkillGem"]["BaseItemType"]["Id"],
-            "off_hand_only": row["Flag0"],
+            "off_hand_only": row["OffHandOnly"],
         }
         for row in relational_reader["CharacterSkillDisplayMods.dat64"]
     }
