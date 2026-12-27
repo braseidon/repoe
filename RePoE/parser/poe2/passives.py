@@ -1,4 +1,5 @@
 import os.path
+import re
 
 from PyPoE.poe.file.psg2 import PSGFile
 from PyPoE.poe.file.translations import TranslationFileCache
@@ -34,7 +35,29 @@ TRANSLATION_FILES = {
 }
 
 
-def passive(row, translation_files, lang, variants={}):
+# the flag that ends an act; the rewards found after the acts wait for the endgame town instead
+ACT_FLAG = re.compile(r"Act(\d+)BossCompleteOrInAct\d+Town")
+ENDGAME_FLAG = "Visited-G_Endgame_Town"
+
+
+def quest_reward(row):
+    """Where the campaign gives a passive: `act` is None for the ones found after the acts."""
+    id, flag = row["PassiveSkill1"]["Id"], row["QuestFlag1"]["Id"]
+    act = ACT_FLAG.fullmatch(flag)
+    if not act and flag != ENDGAME_FLAG:
+        raise ValueError(f"{id}: quest flag {flag} names no known act or stage")
+    # both text columns are unnamed in dat-schema
+    result = {
+        "act": int(act[1]) if act else None,
+        "unlock_text": row["Unknown0"],
+        "source_text": row["Unknown1"],
+    }
+    if not result["unlock_text"] or not result["source_text"]:
+        raise ValueError(f"{id}: quest reward without its texts")
+    return result
+
+
+def passive(row, translation_files, lang, variants={}, quest_rewards={}):
     result = {k: row[col] for col, k in PASSIVE_COLS.items()}
     if row["PassiveSkillBuffs"]:
         result["buff_definitions"] = [buff["BuffDefinitionsKey"]["Id"] for buff in row["PassiveSkillBuffsKeys"]]
@@ -57,9 +80,11 @@ def passive(row, translation_files, lang, variants={}):
     if translation_files:
         texts = (tf.get_translation(stats.keys(), stats, lang=lang) for tf in translation_files)
         result["stat_text"] = next((text for text in texts if text), [])
+    if row["PassiveSkillGraphId"] in quest_rewards:
+        result["quest_reward"] = quest_rewards[row["PassiveSkillGraphId"]]
     if row["VariantType"]:
         result["variants"] = {
-            option["PassiveSkillGraphId"]: passive(option, translation_files, lang)
+            option["PassiveSkillGraphId"]: passive(option, translation_files, lang, quest_rewards=quest_rewards)
             for option in variants.get(row["VariantType"]["Id"], [])
         }
     return result
@@ -113,6 +138,10 @@ class passives(Parser_Module):
         variants = {}
         for row in self.relational_reader["PassiveSkillVariants.dat64"]:
             variants.setdefault(row["Type"]["Id"], []).append(row["Variant"])
+        quest_rewards = {
+            row["PassiveSkill1"]["PassiveSkillGraphId"]: quest_reward(row)
+            for row in self.relational_reader["PassiveSkillQuestStaticRewards.dat64"]
+        }
         for tree in self.relational_reader["PassiveSkillTrees.dat64"]:
             tf_cache = self.get_cache(TranslationFileCache)
             tfs = [tf_cache[name] for name in TRANSLATION_FILES.get(tree["Name"]["Id"], [])]
@@ -120,7 +149,7 @@ class passives(Parser_Module):
             nodes = {}
             for p in psg.root_passives:
                 if p not in nodes:
-                    nodes[p] = passive(self.index[p], tfs, self.language, variants)
+                    nodes[p] = passive(self.index[p], tfs, self.language, variants, quest_rewards)
             groups = []
             for group in psg.groups:
                 groups.append(
@@ -143,7 +172,7 @@ class passives(Parser_Module):
                 for node in group.nodes:
                     if node.passive_skill not in nodes:
                         nodes[node.passive_skill] = passive(
-                            self.index[node.passive_skill], tfs, self.language, variants
+                            self.index[node.passive_skill], tfs, self.language, variants, quest_rewards
                         )
             write_any_json(
                 {
