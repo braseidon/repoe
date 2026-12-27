@@ -316,6 +316,10 @@ POE2_BUNDLES: dict[str, str] = {
     # Class and ascendancy portraits, 182x142. PoE2's names carry `Four` (`b` = the
     # second class of an attribute pair); the names without it are PoE1 leftovers.
     "class-icons-4k": r"Common/4K/Icon(Str|Dex|Int|StrDex|StrInt|DexInt)Fourb?(_[^/]+)?",
+    # The twelve weapon and skill-group icons of the Gemcutting window:
+    # SkillCraftingData.ConsoleIcon at 4K (87x110, the art is the middle 87x87), larger
+    # than its Icon (68x68). `Mercenery` and `Soreress` are GGG's spellings.
+    "gem-group-icons": r"InGame/ConsoleNew/GemCrafting/4k/C(Assassin|Druid|Gladiator|Huntress|Marauder|Mercenery|Monk|Ranger|Soreress|Templar|Warrior|Witch)",
 }
 
 
