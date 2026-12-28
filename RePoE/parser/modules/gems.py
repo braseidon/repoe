@@ -886,7 +886,10 @@ class gems(Parser_Module):
         # whose numbers follow the monster's level, so their float stats also carry the
         # interpolation inputs. An effect already written above keeps its row.
         varieties, skipped = minion_varieties(
-            relational_reader["MonsterVarieties.dat64"], minion_source_effects(relational_reader, player_effects), links
+            relational_reader["MonsterVarieties.dat64"],
+            minion_source_effects(relational_reader, player_effects),
+            links,
+            relational_reader["ItemisedCorpse.dat64"],
         )
         print_skipped("gems", skipped)
         failed: List[str] = []

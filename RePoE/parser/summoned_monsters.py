@@ -150,14 +150,26 @@ def is_player_minion(variety: Any) -> bool:
 
 
 def minion_varieties(
-    varieties: Iterable[Any], effects: Iterable[Any], links: Dict[str, Dict[int, Any]]
+    varieties: Iterable[Any],
+    effects: Iterable[Any],
+    links: Dict[str, Dict[int, Any]],
+    corpses: Iterable[Any] = (),
 ) -> Tuple[Dict[str, Any], List[SkippedLink]]:
     """The MonsterVarieties rows the minions file holds, keyed and sorted by Id: every
-    variety whose MonsterTypes row is a player minion, plus every variety a link stat of
-    one of the effects reaches. Also returns the links that name no monster."""
+    variety whose MonsterTypes row is a player minion, the monster of every ItemisedCorpse
+    row in corpses, plus every variety a link stat of one of the effects or of a corpse
+    monster's skill reaches. Also returns the links that name no monster.
+
+    What a corpse monster's skill summons is one hop: the summoned monster's own skills are
+    not followed."""
     found = {variety["Id"]: variety for variety in varieties if is_player_minion(variety)}
+    corpse_effects: Dict[str, Any] = {}
+    for corpse in corpses:
+        variety = corpse["MonsterVariety"]
+        found.setdefault(variety["Id"], variety)
+        corpse_effects.update((effect["Id"], effect) for effect in variety["GrantedEffectsKeys"])
     skipped: List[SkippedLink] = []
-    for granted_effect in effects:
+    for granted_effect in [*effects, *corpse_effects.values()]:
         for _, _, variety in summoned_varieties(granted_effect, links, skipped):
             found.setdefault(variety["Id"], variety)
     return dict(sorted(found.items())), skipped
