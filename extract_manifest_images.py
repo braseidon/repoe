@@ -76,8 +76,15 @@ def main() -> None:
 
     by_dest = {}
     for idl_path in IDL_FILES:
+        try:
+            raw = fs.get_file(idl_path)
+        except Exception as error:  # noqa: BLE001 - PoE2 has no divination IDL
+            if os.environ.get("POE_GAME") != "2":
+                raise
+            print(f"  no {idl_path}: {error}")
+            continue
         idl = IDLFile()
-        idl.read(file_path_or_raw=fs.get_file(idl_path))
+        idl.read(file_path_or_raw=raw)
         by_dest.update({r.destination: r for r in idl})
 
     by_atlas = defaultdict(list)
