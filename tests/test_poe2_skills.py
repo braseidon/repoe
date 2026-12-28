@@ -142,8 +142,8 @@ class ConvertSkillTest(unittest.TestCase):
         self.assertEqual({"stats"}, set(skill["stat_sets"][0]["per_level"][1]))
         self.assertEqual({"id", "value", "type"}, set(skill["stat_sets"][0]["per_level"][1]["stats"][0]))
 
-    def test_short_description_only_on_a_skill_that_has_one(self):
-        def convert_active_skill(short_description):
+    def test_optional_texts_only_on_a_skill_that_has_them(self):
+        def convert_active_skill(short_description, weapon_requirement=None):
             converter = GemConverter.__new__(GemConverter)
             converter._skill_totem_life_multipliers = {}
             return converter._convert_active_skill(
@@ -157,13 +157,18 @@ class ConvertSkillTest(unittest.TestCase):
                     "Input_Stats": [],
                     "Output_Stats": [],
                     "SkillTotemId": None,
-                    "WeaponRequirements": None,
+                    "WeaponRequirements": weapon_requirement,
                     "IsManuallyCasted": True,
                 }
             )
 
         self.assertEqual("[Empower] an attack.", convert_active_skill("[Empower] an attack.")["short_description"])
         self.assertNotIn("short_description", convert_active_skill(""))
+
+        bow = {"WieldableClasses": [{"ItemClass": {"Id": "Bow"}}], "String": {"Text": "[Bow]"}}
+        self.assertEqual("[Bow]", convert_active_skill("", bow)["weapon_requirement_text"])
+        self.assertNotIn("weapon_requirement_text", convert_active_skill("", {**bow, "String": None}))
+        self.assertNotIn("weapon_requirement_text", convert_active_skill(""))
 
     def test_minion_type(self):
         first = stat_set("First")

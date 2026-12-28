@@ -226,6 +226,8 @@ class GemConverter:
         }
         if active_skill["ShortDescription"]:
             r["short_description"] = active_skill["ShortDescription"]
+        if weapon_requirement and weapon_requirement["String"]:
+            r["weapon_requirement_text"] = weapon_requirement["String"]["Text"]
         if is_skill_totem:
             r["skill_totem_life_multiplier"] = self._skill_totem_life_multipliers[skill_totem_id]
         if active_skill["MinionActiveSkillTypes"]:
