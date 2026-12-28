@@ -9,6 +9,7 @@ from PyPoE.poe.sim.poe1formula import GemTypes, gem_stat_requirement
 from RePoE.parser import Parser_Module
 from RePoE.parser.constants import COOLDOWN_BYPASS_TYPES
 from RePoE.parser.summoned_monsters import (
+    corpse_effects,
     granted_effect_stat_sets,
     link_tables,
     minion_monsters,
@@ -868,19 +869,8 @@ class gems(Parser_Module):
                 continue
             gems[ge_id] = converter.convert(None, granted_effect)
 
-        # The monsters a skill above summons, through its link stats (see summoned_monsters).
         links = link_tables(relational_reader)
         player_effects = player_granted_effects(relational_reader)
-        for granted_effect in player_effects:
-            per_level_rows = [
-                level_row
-                for stat_set in granted_effect_stat_sets(granted_effect)
-                for level_row in converter.gesspls.get(stat_set["Id"], [])
-            ]
-            # Links that name no monster are reported once, by the walk below.
-            summoned = minion_monsters(granted_effect, links, per_level_rows, skipped=[])
-            if summoned:
-                gems[granted_effect["Id"]]["minion_monsters"] = summoned
 
         # Skills of the monsters minions.json holds. They are monster skills with one level
         # whose numbers follow the monster's level, so their float stats also carry the
@@ -909,6 +899,21 @@ class gems(Parser_Module):
                         print(f"gems: monster skill {ge_id} did not convert: {type(error).__name__}: {error}")
         finally:
             converter.export_interpolation = False
+
+        # The monsters a player skill or an itemised corpse's skill summons, through its link
+        # stats (see summoned_monsters).
+        for granted_effect in [*player_effects, *corpse_effects(relational_reader["ItemisedCorpse.dat64"])]:
+            if granted_effect["Id"] in failed:
+                continue
+            per_level_rows = [
+                level_row
+                for stat_set in granted_effect_stat_sets(granted_effect)
+                for level_row in converter.gesspls.get(stat_set["Id"], [])
+            ]
+            # Links that name no monster were reported by the walk above.
+            summoned = minion_monsters(granted_effect, links, per_level_rows, skipped=[])
+            if summoned:
+                gems[granted_effect["Id"]]["minion_monsters"] = summoned
 
         # Export the skill bar icon of every effect that has one: gem skills, gem secondary
         # skills and skills granted by mods alike (only gem skills were exported before),
