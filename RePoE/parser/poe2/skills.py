@@ -224,6 +224,8 @@ class GemConverter:
             "is_manually_casted": active_skill["IsManuallyCasted"],
             "stat_conversions": stat_conversions,
         }
+        if active_skill["ShortDescription"]:
+            r["short_description"] = active_skill["ShortDescription"]
         if is_skill_totem:
             r["skill_totem_life_multiplier"] = self._skill_totem_life_multipliers[skill_totem_id]
         if active_skill["MinionActiveSkillTypes"]:
@@ -505,8 +507,9 @@ class GemConverter:
             primary_gess = gesses[0]
             game_file_name, translation_file = translation_files[i]
             gepls_dict = {}
-            primary_gesspls = self.gesspls[primary_gess["Id"]]
-            for row, gesspl in enumerate(self.gesspls[gess["Id"]]):
+            primary_gesspls = self.gesspls.get(primary_gess["Id"], [])
+            # every set builds on the first set's rows, so without those none has any
+            for row, gesspl in enumerate(self.gesspls[gess["Id"]] if primary_gesspls else []):
                 # a set can have more rows than the first set, whose last row then holds for the rest
                 primary_gesspl = primary_gesspls[min(row, len(primary_gesspls) - 1)]
                 gepls_dict[gesspl["GemLevel"]] = self._convert_gess(

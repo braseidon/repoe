@@ -49,7 +49,9 @@ def row(gess, level, actor_level, damage=None, tick_rate=None):
 def convert(sets, rows, minion_type=None):
     converter = GemConverter.__new__(GemConverter)
     converter.gepls = {"Skill": []}
-    converter.gesspls = {gess["Id"]: [r for r in rows if r["StatSet"] is gess] for gess in sets}
+    converter.gesspls = {}
+    for r in rows:
+        converter.gesspls.setdefault(r["StatSet"]["Id"], []).append(r)
     converter.granted_effect_quality_stats = {}
     converter.language = "English"
     converter._get_translation_file = lambda granted_effect, i: ("skill_stat_descriptions.txt", NoTranslations())
@@ -83,6 +85,13 @@ class ConvertSkillTest(unittest.TestCase):
         self.assertEqual([1, 2], list(rows))
         self.assertEqual(510, stats(rows[2])[TICK_RATE["Id"]]["value"])
         self.assertEqual(4, stats(rows[2])[DAMAGE["Id"]]["value"])
+
+    def test_no_set_has_rows_when_the_first_set_has_none(self):
+        first = stat_set("First")
+        later = stat_set("Later")
+        skill = convert([first, later], [row(later, 1, 1.0, None, 700)])
+
+        self.assertEqual([{}, {}], [s["per_level"] for s in skill["stat_sets"]])
 
     def test_a_commandable_skill_has_what_its_values_are_computed_from(self):
         first = stat_set("First", [COMMANDABLE], (), (2.5, 0.25, 0.04))
@@ -132,6 +141,29 @@ class ConvertSkillTest(unittest.TestCase):
         self.assertEqual({"id", "per_level", "translation_file", "label"}, set(skill["stat_sets"][0]))
         self.assertEqual({"stats"}, set(skill["stat_sets"][0]["per_level"][1]))
         self.assertEqual({"id", "value", "type"}, set(skill["stat_sets"][0]["per_level"][1]["stats"][0]))
+
+    def test_short_description_only_on_a_skill_that_has_one(self):
+        def convert_active_skill(short_description):
+            converter = GemConverter.__new__(GemConverter)
+            converter._skill_totem_life_multipliers = {}
+            return converter._convert_active_skill(
+                {
+                    "Id": "barrage",
+                    "DisplayedName": "Barrage",
+                    "Description": "Ready a volley.",
+                    "ShortDescription": short_description,
+                    "ActiveSkillTypes": [],
+                    "MinionActiveSkillTypes": [],
+                    "Input_Stats": [],
+                    "Output_Stats": [],
+                    "SkillTotemId": None,
+                    "WeaponRequirements": None,
+                    "IsManuallyCasted": True,
+                }
+            )
+
+        self.assertEqual("[Empower] an attack.", convert_active_skill("[Empower] an attack.")["short_description"])
+        self.assertNotIn("short_description", convert_active_skill(""))
 
     def test_minion_type(self):
         first = stat_set("First")
