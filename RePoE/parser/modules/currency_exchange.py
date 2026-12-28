@@ -15,6 +15,36 @@ LAYOUT_AFFINITIES = {
 }
 
 
+def exchange_items(relational_reader):
+    """Every item of CurrencyExchange.dat, base item id -> {name, exchange}, in the table's row order.
+
+    An item with two rows raises: the export keys one exchange entry per base item and would
+    otherwise overwrite silently.
+    """
+    items = {}
+    for row in relational_reader["CurrencyExchange.dat64"]:
+        base = row["Item"]
+        if base is None:
+            continue
+        if base["Id"] in items:
+            raise ValueError(f"CurrencyExchange.dat has two rows for {base['Id']}")
+        items[base["Id"]] = {
+            "name": base["Name"],
+            "exchange": {
+                "category": row["Category"]["Id"] if row["Category"] else None,
+                "sub_category": row["SubCategory"]["Id"] if row["SubCategory"] else None,
+                "enabled_in_standard": row["EnabledInStandardLeague"],
+                "enabled_in_challenge": row["EnabledInChallengeLeague"],
+            },
+        }
+    return items
+
+
+def exchange_categories(relational_reader):
+    """Category id -> name, in the table's row order. Groups and sub-groups share this table."""
+    return {row["Id"]: row["Name"] for row in relational_reader["CurrencyExchangeCategories.dat64"]}
+
+
 class currency_exchange(Parser_Module):
     """The in-game Currency Exchange groups per base item, plus the stash affinities.
 
@@ -27,17 +57,12 @@ class currency_exchange(Parser_Module):
     name, stash type, raw Data0 list), item_class_category_affinities (item class
     category id -> affinity id), base_items (base item id -> name, optional exchange,
     optional affinities).
-
-    A base item with two CurrencyExchange rows raises: the export keys one exchange
-    entry per base item and would otherwise overwrite silently.
     """
 
     def write(self) -> None:
         reader = self.relational_reader
 
         stash_types = [row["Id"] for row in reader["StashType.dat64"]]
-
-        categories = {row["Id"]: row["Name"] for row in reader["CurrencyExchangeCategories.dat64"]}
 
         affinities = {}
         for row in reader["StashTabAffinities.dat64"]:
@@ -58,23 +83,10 @@ class currency_exchange(Parser_Module):
             for row in reader["StashtabAffinityByItemClassCategory.dat64"]
         }
 
-        base_items = {}
+        base_items = exchange_items(reader)
 
         def entry(base):
             return base_items.setdefault(base["Id"], {"name": base["Name"]})
-
-        for row in reader["CurrencyExchange.dat64"]:
-            if row["Item"] is None:
-                continue
-            item = entry(row["Item"])
-            if "exchange" in item:
-                raise ValueError(f"CurrencyExchange.dat has two rows for {row['Item']['Id']}")
-            item["exchange"] = {
-                "category": row["Category"]["Id"] if row["Category"] else None,
-                "sub_category": row["SubCategory"]["Id"] if row["SubCategory"] else None,
-                "enabled_in_standard": row["EnabledInStandardLeague"],
-                "enabled_in_challenge": row["EnabledInChallengeLeague"],
-            }
 
         for table, affinity in LAYOUT_AFFINITIES.items():
             via = "layout:" + table.replace("StashTabLayout.dat64", "")
@@ -98,7 +110,7 @@ class currency_exchange(Parser_Module):
                 found.append({"affinity": affinity["Id"], "via": "base_item"})
 
         root = {
-            "exchange_categories": categories,
+            "exchange_categories": exchange_categories(reader),
             "affinities": affinities,
             "item_class_category_affinities": class_category_affinities,
             "base_items": dict(sorted(base_items.items())),
