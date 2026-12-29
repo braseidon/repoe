@@ -1,8 +1,12 @@
 import os.path
 import re
+from collections import defaultdict
+from typing import Any
 
+from PyPoE.poe.file.dat import DatReader
 from PyPoE.poe.file.psg2 import PSGFile
 from PyPoE.poe.file.translations import TranslationFileCache
+
 from RePoE.parser import Parser_Module
 from RePoE.parser.util import call_with_default_args, write_any_json
 
@@ -118,6 +122,13 @@ def uiart(row):
     return result
 
 
+def get_variants(variants_dat: DatReader) -> defaultdict[Any, list]:
+    variants = defaultdict(list)
+    for row in variants_dat:
+        variants[row["Type"]["Id"]].append(row["Variant"])
+    return variants
+
+
 def frame_art(row):
     if not row:
         return None
@@ -135,9 +146,7 @@ class passives(Parser_Module):
             all_passives.build_index("PassiveSkillGraphId")
         self.index = all_passives.index["PassiveSkillGraphId"]
         # A list-choice node's options are the PassiveSkillVariants rows of its VariantType; no graph places them.
-        variants = {}
-        for row in self.relational_reader["PassiveSkillVariants.dat64"]:
-            variants.setdefault(row["Type"]["Id"], []).append(row["Variant"])
+        variants = get_variants(self.relational_reader["PassiveSkillVariants.dat64"])
         quest_rewards = {
             row["PassiveSkill1"]["PassiveSkillGraphId"]: quest_reward(row)
             for row in self.relational_reader["PassiveSkillQuestStaticRewards.dat64"]
@@ -174,6 +183,11 @@ class passives(Parser_Module):
                         nodes[node.passive_skill] = passive(
                             self.index[node.passive_skill], tfs, self.language, variants, quest_rewards
                         )
+            # the options of "select one" passives aren't placed on the tree
+            for node in list(nodes.values()):
+                for variant in node.get("variants", {}):
+                    if variant not in nodes:
+                        nodes[variant] = passive(self.index[variant], tfs, self.language, variants, quest_rewards)
             write_any_json(
                 {
                     "title": tree["Name"]["Text"],
