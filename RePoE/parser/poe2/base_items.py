@@ -1,18 +1,39 @@
 from collections import defaultdict
-from typing import Any, Dict, Optional, List
+from typing import Any, Dict, Optional, List, Union
 
 from PyPoE.poe.file.dat import DatReader, DatRecord
 from PyPoE.poe.file.it import ITFileCache
+from pydantic import RootModel
+from RePoE.model.base_items import BaseItemsSchemaValue, Properties
 from RePoE.parser import Parser_Module
 from RePoE.parser.poe2.mods import MOD_DOMAIN
 from RePoE.parser.util import (
     call_with_default_args,
     export_image,
+    get_id_or_none,
     get_release_state,
-    write_json,
     write_any_json,
+    write_model,
     compose_flask,
 )
+
+
+class Poe2LevelLimitProperties(Properties):
+    """The properties of a currency that prints a Minimum Modifier Level or a Maximum Item Level.
+
+    A class of its own, so that the other items are written without a null for the two fields.
+    """
+
+    modifier_level_min: int | None = None
+    item_level_max: int | None = None
+
+
+class Poe2BaseItemsSchemaValue(BaseItemsSchemaValue):
+    properties: Union[Properties, Poe2LevelLimitProperties]
+
+
+class Poe2Model(RootModel[dict[str, Poe2BaseItemsSchemaValue]]):
+    root: dict[str, Poe2BaseItemsSchemaValue]
 
 
 def _create_default_dict(relation: DatReader, col="BaseItemTypesKey") -> Dict:
@@ -112,6 +133,14 @@ def _convert_currency_properties(currency_row: Optional[DatRecord], properties: 
     properties["stack_size_currency_tab"] = currency_row["CurrencyTab_StackSize"]
 
 
+def _convert_level_limits(limits_row: Optional[DatRecord], properties: Dict[str, Any]) -> None:
+    if limits_row is None:
+        return
+    _add_if_greater_zero(limits_row["MinimumModLevel"], "modifier_level_min", properties)
+    if "MaximumItemLevel" in limits_row.keys():
+        _add_if_greater_zero(limits_row["MaximumItemLevel"], "item_level_max", properties)
+
+
 def _create_skills_dict(relational_reader, col="BaseItemType") -> Dict:
     skills_dict = {}
     try:
@@ -162,6 +191,10 @@ class base_items(Parser_Module):
         flask_charges = _create_default_dict(relational_reader["ComponentCharges.dat64"])
         weapon_types = _create_default_dict(relational_reader["WeaponTypes.dat64"])
         currency_type = _create_default_dict(relational_reader["CurrencyItems.dat64"])
+        level_limits = [
+            _create_default_dict(relational_reader[table], col="BaseItemType")
+            for table in ("TieredCurrency.dat64", "AbyssBenchTicketTypes.dat64", "ConquerorsCurrencyTypes.dat64")
+        ]
         item_skills = _create_skills_dict(relational_reader, col="BaseItemType")
         implicit_skills = _create_implicit_skills_dict(relational_reader)
         item_spirit = _create_default_dict(relational_reader["ItemSpirit.dat64"], col="BaseItemType")
@@ -187,6 +220,8 @@ class base_items(Parser_Module):
             _convert_flask_charge_properties(flask_charges[item_id], properties)
             _convert_weapon_properties(weapon_types[item_id], properties)
             _convert_currency_properties(currency_type[item_id], properties)
+            for limits in level_limits:
+                _convert_level_limits(limits[item_id], properties)
             if item_spirit[item_id]:
                 properties["spirit"] = item_spirit[item_id]["SpiritGranted"]
             visual_identity = item["ItemVisualIdentity"]
@@ -198,6 +233,7 @@ class base_items(Parser_Module):
                 "inventory_width": item["Width"],
                 "inventory_height": item["Height"],
                 "drop_level": item["DropLevel"],
+                "flavour_text_id": get_id_or_none(item["FlavourText"]),
                 "implicits": [mod["Id"] for mod in item["Implicit_ModsKeys"]],
                 "tags": [tag["Id"] for tag in item["TagsKeys"]] + inherited_tags,
                 "visual_identity": {
@@ -231,9 +267,9 @@ class base_items(Parser_Module):
                     compose=compose_flask if visual_identity["Composition"] == 1 else None,
                 )
 
-        write_json(root, self.data_path, "base_items")
+        write_model(Poe2Model(root), self.data_path, "base_items")
         for k, v in by_class.items():
-            write_json(v, self.data_path, f"base_items/{k}")
+            write_model(Poe2Model(v), self.data_path, f"base_items/{k}")
         if self.language == "English":
             for k, v in itfiles.items():
                 write_any_json(v, self.data_path, k)

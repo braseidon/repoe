@@ -35,6 +35,10 @@ class augments(Parser_Module):
                     obj["limit"] = limit_text.format(limit_val)
                 else:
                     obj["limit"] = str(limit_val)
+            if soul_core["Description"]:
+                obj["description"] = soul_core["Description"]["Text"]
+            if soul_core["IsSocketBound"]:
+                obj["is_socket_bound"] = True
 
             categories = {}
             obj["categories"] = categories
@@ -76,6 +80,9 @@ class augments(Parser_Module):
                         lines = result
                     if lines:
                         results["bonded_stat_text"] = lines
+
+            # The order the game prints them in; the file has the keys of `categories` sorted by name.
+            obj["category_order"] = list(categories)
 
             root[base_item_type["Id"]] = obj
 
