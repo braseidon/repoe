@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 from RePoE.parser.poe2 import augments as augments_module
 from RePoE.parser.poe2 import base_items as base_items_module
+from RePoE.parser.poe2 import get_poe2_modules
 
 
 class Row(dict):
@@ -156,6 +157,14 @@ class AugmentTexts(unittest.TestCase):
             self.assertNotIn("is_socket_bound", content["Gaze"])
             self.assertIs(True, content["Shard"]["is_socket_bound"])
             self.assertNotIn("description", content["Shard"])
+
+
+class ClientStrings(unittest.TestCase):
+    def test_the_poe2_modules_write_the_client_strings_by_id(self):
+        module = next(m for m in get_poe2_modules() if m.__name__ == "client_strings")
+        rows = [{"Id": "ItemDisplayStackSize", "Text": "Stack Size"}, {"Id": "Empty", "Text": ""}]
+        for content in written(module, {"ClientStrings.dat64": rows}, "client_strings"):
+            self.assertEqual({"ItemDisplayStackSize": "Stack Size", "Empty": ""}, content)
 
 
 if __name__ == "__main__":
