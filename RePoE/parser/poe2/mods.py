@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Literal, Optional, Union
 
 from PyPoE.poe.file.dat import DatRecord
 from PyPoE.poe.file.translations import install_data_dependant_quantifiers, TranslationFileCache
@@ -14,8 +14,26 @@ class Poe2ModsSchemaValue(ModsSchemaValue):
     grants_skill_gems: list[str]
 
 
-class Poe2Model(RootModel[dict[str, Poe2ModsSchemaValue]]):
-    root: dict[str, Poe2ModsSchemaValue]
+class Poe2RadiusJewelModsSchemaValue(Poe2ModsSchemaValue):
+    """A mod whose stats are granted by the passives in a jewel's radius, not by the jewel.
+
+    The game writes "Small Passive Skills in Radius also grant ..." or "Notable Passive Skills in
+    Radius also grant ..." before the mod's own line; `text` has only the mod's own line.
+    A class of its own, so that the other mods are written without a null for the field.
+    """
+
+    radius_jewel_type: Literal["small", "notable"]
+
+
+Poe2ModsValue = Union[Poe2ModsSchemaValue, Poe2RadiusJewelModsSchemaValue]
+
+
+class Poe2Model(RootModel[dict[str, Poe2ModsValue]]):
+    root: dict[str, Poe2ModsValue]
+
+
+# 3 is what every other mod has, on a jewel or not, mods that change the radius itself included.
+RADIUS_JEWEL_TYPES = {1: "small", 2: "notable", 3: None}
 
 
 def _convert_stats(
@@ -117,6 +135,9 @@ class mods(Parser_Module):
                     ic["Id"] for ic in mod["CraftingItemClassRestrictions"]
                 ],
             }
+            radius_jewel_type = RADIUS_JEWEL_TYPES[mod["RadiusJewelType"]]
+            if radius_jewel_type:
+                obj["radius_jewel_type"] = radius_jewel_type
             if mod["Id"] in root:
                 print("Duplicate mod id:", mod["Id"])
             else:
