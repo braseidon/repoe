@@ -37,6 +37,8 @@ class augments(Parser_Module):
                     obj["limit"] = str(limit_val)
             if soul_core["Description"]:
                 obj["description"] = soul_core["Description"]["Text"]
+            if soul_core["ExtraDescription"]:
+                obj["extra_description"] = soul_core["ExtraDescription"]["Text"]
             if soul_core["IsSocketBound"]:
                 obj["is_socket_bound"] = True
 

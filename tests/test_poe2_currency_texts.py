@@ -109,7 +109,7 @@ class BaseItemTexts(unittest.TestCase):
         self.assertIsNone(pretty["Plain"]["flavour_text_id"])
 
 
-def soul_core(rowid, item_id, description=None, socket_bound=False):
+def soul_core(rowid, item_id, description=None, socket_bound=False, extra=None):
     return Row(
         rowid,
         BaseItemType={"Id": item_id},
@@ -118,6 +118,7 @@ def soul_core(rowid, item_id, description=None, socket_bound=False):
         Limit=None,
         Description=description,
         IsSocketBound=socket_bound,
+        ExtraDescription=extra,
     )
 
 
@@ -157,6 +158,12 @@ class AugmentTexts(unittest.TestCase):
             self.assertNotIn("is_socket_bound", content["Gaze"])
             self.assertIs(True, content["Shard"]["is_socket_bound"])
             self.assertNotIn("description", content["Shard"])
+
+    def test_extra_description_only_where_the_game_has_one(self):
+        cores = [soul_core(0, "Aldur", extra={"Text": "Forged by"}), soul_core(1, "Shard")]
+        for content in export_augments(cores, []):
+            self.assertEqual("Forged by", content["Aldur"]["extra_description"])
+            self.assertNotIn("extra_description", content["Shard"])
 
 
 class ClientStrings(unittest.TestCase):
