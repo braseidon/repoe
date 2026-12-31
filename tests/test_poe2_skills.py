@@ -194,7 +194,7 @@ class ConvertSkillTest(unittest.TestCase):
         self.assertNotIn("weapon_requirement_text", convert_active_skill("", {**bow, "String": None}))
         self.assertNotIn("weapon_requirement_text", convert_active_skill(""))
 
-    def test_required_level_comes_from_the_level_rows_not_the_stat_set_rows(self):
+    def test_effect_actor_level_comes_from_the_level_rows_not_the_stat_set_rows(self):
         first = stat_set("First", [COMMANDABLE])
         for is_support in (False, True):
             with self.subTest(is_support=is_support):
@@ -205,9 +205,9 @@ class ConvertSkillTest(unittest.TestCase):
                     is_support=is_support,
                 )
 
-                required = {level: r["required_level"] for level, r in skill["per_level"].items()}
-                self.assertEqual({"1": 65, "2": 67.5}, required)
-                self.assertIsInstance(required["1"], int)
+                levels = {level: r["effect_actor_level"] for level, r in skill["per_level"].items()}
+                self.assertEqual({"1": 65, "2": 67.5}, levels)
+                self.assertIsInstance(levels["1"], int)
                 self.assertEqual(7.0, skill["stat_sets"][0]["per_level"][1]["actor_level"])
 
     def test_minion_type(self):
