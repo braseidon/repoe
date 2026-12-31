@@ -46,9 +46,26 @@ def row(gess, level, actor_level, damage=None, tick_rate=None):
     }
 
 
-def convert(sets, rows, minion_type=None):
+def level_row(level, actor_level):
+    return {
+        "Level": level,
+        "ActorLevel": actor_level,
+        "Cooldown": 0,
+        "StoredUses": 0,
+        "CostMultiplier": 100,
+        "CostAmounts": [],
+        "AttackSpeedMultiplier": 0,
+        "AttackTime": 0,
+        "Unknown6": 0,
+        "VaalSouls": 0,
+        "Reservation": 0,
+        "ReservationMultiplier": 100,
+    }
+
+
+def convert(sets, rows, minion_type=None, level_rows=(), is_support=False):
     converter = GemConverter.__new__(GemConverter)
-    converter.gepls = {"Skill": []}
+    converter.gepls = {"Skill": list(level_rows)}
     converter.gesspls = {}
     for r in rows:
         converter.gesspls.setdefault(r["StatSet"]["Id"], []).append(r)
@@ -58,7 +75,14 @@ def convert(sets, rows, minion_type=None):
     return converter.convert_skill(
         {
             "Id": "Skill",
-            "IsSupport": False,
+            "IsSupport": is_support,
+            "CostTypes": [],
+            "SupportGemLetter": "",
+            "SupportsGemsOnly": False,
+            "AllowedActiveSkillTypes": [],
+            "ExcludedActiveSkillTypes": [],
+            "AddedActiveSkillTypes": [],
+            "AddedMinionActiveSkillTypes": [],
             "ActiveSkill": None,
             "MinionType": minion_type,
             "StatSet": sets[0],
@@ -169,6 +193,22 @@ class ConvertSkillTest(unittest.TestCase):
         self.assertEqual("[Bow]", convert_active_skill("", bow)["weapon_requirement_text"])
         self.assertNotIn("weapon_requirement_text", convert_active_skill("", {**bow, "String": None}))
         self.assertNotIn("weapon_requirement_text", convert_active_skill(""))
+
+    def test_required_level_comes_from_the_level_rows_not_the_stat_set_rows(self):
+        first = stat_set("First", [COMMANDABLE])
+        for is_support in (False, True):
+            with self.subTest(is_support=is_support):
+                skill = convert(
+                    [first],
+                    [row(first, 1, 7.0)],
+                    level_rows=[level_row(2, 67.5), level_row(1, 65.0)],
+                    is_support=is_support,
+                )
+
+                required = {level: r["required_level"] for level, r in skill["per_level"].items()}
+                self.assertEqual({"1": 65, "2": 67.5}, required)
+                self.assertIsInstance(required["1"], int)
+                self.assertEqual(7.0, skill["stat_sets"][0]["per_level"][1]["actor_level"])
 
     def test_minion_type(self):
         first = stat_set("First")

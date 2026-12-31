@@ -269,7 +269,10 @@ class GemConverter:
         gepl: DatRecord,
         is_support: bool,
     ) -> Dict[str, Any]:
-        r = {}
+        # Not the stat set rows' actor_level. On a support gem, the level it requires, 1 for none. On a skill gem
+        # the game prints this rounded down up to gem level 15 and less than this from 16 on (66, not 70.4)
+        required_level = gepl["ActorLevel"]
+        r = {"required_level": int(required_level) if required_level == int(required_level) else required_level}
         if gepl["Cooldown"] > 0:
             r["cooldown"] = gepl["Cooldown"]
             if gepl["CooldownBypassType"] in COOLDOWN_BYPASS_TYPES:
