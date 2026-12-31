@@ -1,7 +1,7 @@
 """Mercenaries of Trarthus: builds, classes, skills, supports and flavour text, from
 the Mercenary tables.
 
-Writes five files, each keyed by the row's game id:
+Writes six files, each keyed by the row's game id:
 
 - mercenary_builds.json: MercenaryBuilds with their extra stats, weapon item classes
   and cosmetic overrides. Infamous builds are rows of their own, marked is_infamous.
